@@ -2,7 +2,7 @@
 type: decision
 title: "0001 Motion tokens for the public site"
 description: Introduce named duration/easing tokens; first declared in gallery.css, reuse the existing --ease-out.
-status: accepted
+status: stable
 okf_version: "0.2"
 generated: { by: claude-opus-5-5, at: 2026-11-29T00:00:00Z }
 ---
