@@ -34,7 +34,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: W1, W1a, W2, icons
   - Done when: `gallerySlideshow(photos)` emits the design section 2 contract (roles, labels `Ảnh i / n`, `<a href>` = lg jpg, ratio on `.gallery__print`, controls `hidden`, status live region, lightbox `<dialog>`, inline SVG icons, 0 photos = `.gallery__empty`, 1 photo = carousel without autoplay hooks); no Pause/Play control; no `data-scroll-progress`.
 
-- [ ] 1.4 Wire gallery into the index page and fix old tests
+- [x] 1.4 Wire gallery into the index page and fix old tests
   - Scenarios: gallery.layout.render
   - Files: src/frontend/templates/index.template.ts, tests/unit/index-template.test.ts
   - Test: `npx vitest run tests/unit/index-template.test.ts tests/unit/gallery-markup.test.ts`
@@ -60,7 +60,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: W1, W2, M1, M1.1, M2, M2.1, M2.2, M2.3, M3, M4, M5, M6, M7
   - Done when: `.gallery__btn` 44x44 min, 3px `:focus-visible`, visually hidden (clip) below 761px and revealed on focus; lightbox + `::backdrop` + M5/M6/M7 via tokens; `data-wrap` opacity-only rule (M2.3); `@media (prefers-reduced-motion: reduce)` = flat, opacity only, <= 150ms (`--dur-fast`), no veil; `html.gallery-lock`.
 
-- [ ] 2.3 Remove the old grid rules from main.css
+- [x] 2.3 Remove the old grid rules from main.css
   - Scenarios: gallery.layout.render
   - Files: src/frontend/styles/main.css
   - Test: `npx vitest run tests/unit/index-template.test.ts && npm run typecheck`
