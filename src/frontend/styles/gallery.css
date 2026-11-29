@@ -63,6 +63,16 @@
     opacity var(--dur-gallery) var(--ease-in-out);
 }
 
+/* M3: while a pointer drag is active the slides follow the finger with no transition (rAF writes --drag). */
+.gallery__stage[data-dragging] .gallery__item {
+  transition: none;
+}
+
+/* M3 release without commit: --drag returns to 0 over --dur-base --ease-out. Cleared by the next move (goTo). */
+.gallery__stage[data-release="cancel"] .gallery__item {
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-gallery) var(--ease-in-out);
+}
+
 .gallery__item[data-shown="false"] {
   opacity: 0;
   pointer-events: none;
@@ -414,7 +424,8 @@ html.gallery-lock {
     transition: opacity var(--dur-fast) var(--ease-in-out);
   }
 
-  .gallery__item[data-wrap] {
+  .gallery__item[data-wrap],
+  .gallery__stage[data-release="cancel"] .gallery__item {
     transition: opacity var(--dur-fast) var(--ease-in-out);
   }
 
