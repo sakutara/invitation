@@ -58,7 +58,15 @@ describe('scroll-scene (no time smoothing)', () => {
     cleanups.splice(0).forEach((d) => d());
     document.body.innerHTML = '';
     delete (window as any).ResizeObserver;
+    delete (window as any).CSS;
   });
+
+  /** Stub `window.CSS.supports`; `view` is the answer for animation-timeline: view(). */
+  const stubCssSupports = (view: boolean) => {
+    const supports = vi.fn((prop: string, value: string) => prop === 'animation-timeline' && value === 'view()' && view);
+    Object.defineProperty(window, 'CSS', { value: { supports }, configurable: true });
+    return supports;
+  };
 
   const init = () => { const d = initScrollScenes(document, window); cleanups.push(d); return d; };
   const flush = () => { const q = rafQueue.splice(0); q.forEach((cb) => cb(0)); };
@@ -193,5 +201,68 @@ describe('scroll-scene (no time smoothing)', () => {
     }
     expect(tracked().style.getPropertyValue('--sp')).toBe('1');
     expect(scene().classList.contains('is-done')).toBe(true);
+  });
+
+  it('scroll.css-timeline: with animation-timeline: view() the JS does not write --sp and tracks only the scene', () => {
+    const supports = stubCssSupports(true);
+    init();
+    expect(supports).toHaveBeenCalledWith('animation-timeline', 'view()');
+    expect(reads).toBe(1); // only the scene is measured
+    scrollTo(600);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe('');
+    expect(stage().style.getPropertyValue('--scene')).toBe(round3(sceneProgress(-600, 2000, 800)));
+  });
+
+  it('scroll.css-timeline: a resize after support is detected still writes no --sp', () => {
+    stubCssSupports(true);
+    init();
+    window.dispatchEvent(new Event('resize'));
+    scrollTo(300);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe('');
+  });
+
+  it('scroll.css-timeline: without animation-timeline support the JS fallback still writes --sp', () => {
+    const supports = stubCssSupports(false);
+    init();
+    expect(supports).toHaveBeenCalledWith('animation-timeline', 'view()');
+    expect(reads).toBe(2);
+    scrollTo(600);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe(round3(entryProgress(-200, 800, 0.7)));
+  });
+
+  it('scroll.reduced: with view() support and reduced motion the JS pins --sp to 1', () => {
+    stubCssSupports(true);
+    reduced = true;
+    init();
+    scrollTo(600);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe('1');
+    expect(stage().style.getPropertyValue('--scene')).toBe('1');
+  });
+
+  it('scroll.css-timeline: reduced motion switching on turns the JS pin on; switching off hands --sp to CSS', () => {
+    stubCssSupports(true);
+    let change: (e: MediaQueryListEvent) => void = () => {};
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('reduce') && reduced,
+      addEventListener: (_: string, cb: any) => { change = cb; },
+      removeEventListener() {},
+    })) as any;
+    init();
+    expect(tracked().style.getPropertyValue('--sp')).toBe('');
+    reduced = true;
+    change({ matches: true } as MediaQueryListEvent);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe('1');
+    reduced = false;
+    change({ matches: false } as MediaQueryListEvent);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe(''); // the JS pin is removed; CSS owns --sp again
+    scrollTo(600);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe('');
   });
 });
