@@ -220,6 +220,31 @@
   }
 }
 
+/* M1 start state: only once initGallery has set data-js and until the section is first 35 % in view (data-entered).
+   Without JS the gallery is never hidden. Reduced motion keeps the opacity-only fade of .gallery__stage (below). */
+.gallery[data-js]:not([data-entered]) .gallery__stage {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gallery[data-js]:not([data-entered]) .gallery__stage {
+    transform: translateY(24px);
+  }
+
+  /* M1.1 start: shown slides sit stacked (--o and --s treated as 0; z-index kept). */
+  .gallery[data-js]:not([data-entered]) .gallery__item[data-shown="true"] {
+    transform: translate3d(0, 0, 0) rotateY(0deg);
+  }
+
+  /* M1.1 entering move only: --dur-slow, staggered by slide distance, capped at 2 steps. Later moves (M2) have no delay. */
+  .gallery[data-entering] .gallery__item {
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      opacity var(--dur-slow) var(--ease-out);
+    transition-delay: calc(min(var(--a), 2) * var(--stagger));
+  }
+}
+
 /* No JavaScript (html.no-js, removed by the page script): a horizontal snap strip, links open the image. */
 .no-js .gallery__stage {
   display: flex;
