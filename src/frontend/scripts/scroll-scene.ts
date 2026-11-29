@@ -71,7 +71,7 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   /** Last value written per element; CSS variables are written only when the value changes. */
   const written = new Map<HTMLElement, string>();
   /** Phase variables are written on the consumers (see PHASE_CONSUMERS), with the same change-only rule. */
-  const writtenPhases = new Map<HTMLElement, string>();
+  const writtenPhases = new Map<PhaseTarget, string>();
   interface PhaseTarget { el: HTMLElement; names: readonly string[] }
   /** Consumer elements per scene, found once: the DOM inside a scene does not change while scrolling. */
   const sceneTargets: PhaseTarget[][] = scenes.map((scene) =>
@@ -116,10 +116,11 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
 
   /** Phase variables, each written only on the elements that consume it. */
   const writePhases = (targets: PhaseTarget[], v: Record<string, number>) => {
-    for (const { el, names } of targets) {
+    for (const t of targets) {
+      const { el, names } = t;
       const key = names.map((n) => String(round(v[n]))).join(' ');
-      if (writtenPhases.get(el) === key) continue;
-      writtenPhases.set(el, key);
+      if (writtenPhases.get(t) === key) continue;
+      writtenPhases.set(t, key);
       for (const n of names) el.style.setProperty(`--${n}`, String(round(v[n])));
     }
   };
