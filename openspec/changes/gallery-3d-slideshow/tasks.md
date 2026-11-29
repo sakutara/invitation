@@ -112,7 +112,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: W1, W1a
   - Done when: line ~36 test targets the centre slide for lazy-image check; both viewports; `javaScriptEnabled: false` strip; no horizontal overflow at 390 and 1920; swipe on the mobile project, ◀ ▶ visible on desktop and hidden-but-focusable on mobile.
 
-- [ ] 4.2 E2E autoplay, lightbox, reduced motion, motion rows
+- [x] 4.2 E2E autoplay, lightbox, reduced motion, motion rows
   - Scenarios: gallery.autoplay.advance, gallery.autoplay.pause-interaction, gallery.autoplay.offscreen, gallery.autoplay.no-toggle, gallery.lightbox.open, gallery.lightbox.nav, gallery.lightbox.close, gallery.reduced, ui.gallery.motion.m1, ui.gallery.motion.m2, ui.gallery.motion.m3, ui.gallery.motion.m5-m6, ui.gallery.motion.m7
   - Files: tests/e2e/wedding-webapp.spec.ts
   - Test: `npm run test:e2e -- --grep gallery`
