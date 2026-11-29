@@ -76,6 +76,276 @@ test.describe('Announcement page (index.html)', () => {
   });
 });
 
+/* Album carousel (openspec gallery-3d-slideshow, ui.md W1/W1a). The fixture has 7 gallery photos, captions "Gallery k". */
+const SLIDES = '#gallery .gallery__item';
+
+async function openGallery(page: Page) {
+  await page.goto('index.html');
+  const gallery = page.locator('#gallery .gallery');
+  await gallery.scrollIntoViewIfNeeded();
+  await expect(gallery).toHaveAttribute('data-entered', '');
+  return gallery;
+}
+
+/** Focus inside the carousel pauses autoplay. Unlike hover, a mobile tap does not briefly clear it. */
+async function pauseAutoplay(page: Page) {
+  await page.locator('#gallery .gallery__open[tabindex="0"]').focus();
+}
+
+/** Index of the centre slide (the one with --o 0), as written by the page script. */
+async function currentIndex(page: Page): Promise<number> {
+  return page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#gallery .gallery__item')].findIndex((el) => el.style.getPropertyValue('--o') === '0'));
+}
+
+/** Index of the slide that holds keyboard focus (-1 when focus is elsewhere). */
+async function focusedIndex(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    return [...document.querySelectorAll<HTMLElement>('#gallery .gallery__item')].findIndex((el) => el.contains(active));
+  });
+}
+
+/** Parses a computed matrix3d() into its 16 numbers (column-major); undefined for `none`. */
+function parseMatrix3d(transform: string): number[] | undefined {
+  const m = transform.match(/matrix3d\(([^)]+)\)/);
+  return m ? m[1].split(',').map(Number) : undefined;
+}
+
+/** Real touch drag on the page (CDP touch input), so pointer events and native scrolling both run. */
+async function touchDrag(page: Page, x0: number, y0: number, dx: number, dy: number) {
+  const cdp = await page.context().newCDPSession(page);
+  const steps = 8;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (dx * i) / steps, y: y0 + (dy * i) / steps }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test.describe('Album carousel (index.html #gallery)', () => {
+  test('gallery.layout.render — N photos become one carousel', async ({ page }) => {
+    const gallery = await openGallery(page);
+    await expect(gallery).toHaveAttribute('aria-roledescription', 'carousel');
+    const slides = page.locator(SLIDES);
+    await expect(slides).toHaveCount(7);
+    for (let k = 1; k <= 7; k++) {
+      await expect(slides.nth(k - 1)).toHaveAttribute('aria-roledescription', 'slide');
+      await expect(slides.nth(k - 1)).toHaveAttribute('aria-label', `Ảnh ${k} / 7`);
+    }
+    const ratios = await page.$$eval('#gallery .gallery__print', (els) => els.map((e) => (e as HTMLElement).style.aspectRatio));
+    expect(ratios).toHaveLength(7);
+    expect(ratios.every((r) => /^\d+ \/ \d+$/.test(r)), `aspect ratios ${ratios}`).toBe(true);
+    const hrefs = await page.$$eval('#gallery .gallery__open', (els) => els.map((e) => e.getAttribute('href') ?? ''));
+    expect(hrefs.every((h) => /\.jpg$/.test(h)), `hrefs ${hrefs}`).toBe(true);
+    await expect(page.locator('#gallery [data-scroll-progress]')).toHaveCount(0);
+    await noHorizontalOverflow(page);
+  });
+
+  test('gallery.layout.coverflow — centre and tilted neighbours', async ({ page, isMobile }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const cur = await currentIndex(page);
+    const visible = isMobile ? 1 : 2;
+    const slides = page.locator(SLIDES);
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const offset = ((i - cur + n + 3) % n) - 3; // signed shortest distance, as the page script computes it
+      const a = Math.abs(offset);
+      await expect(slides.nth(i), `slide ${i} offset ${offset}`).toHaveAttribute('data-shown', String(a <= visible));
+      if (a > visible) await expect(slides.nth(i), `slide ${i} hidden`).toHaveCSS('opacity', '0');
+    }
+    // Tilt and depth settle after the 600 ms move: poll until the transform is final.
+    const tilt = async (i: number) => slides.nth(i).evaluate((e) => getComputedStyle(e).transform);
+    await expect.poll(async () => Math.abs(parseMatrix3d(await tilt(cur))?.[8] ?? 0)).toBeLessThan(1e-6);
+    const next = (cur + 1) % n;
+    await expect.poll(async () => Math.abs(parseMatrix3d(await tilt(next)) ?.[8] ?? 0)).toBeGreaterThan(0.01);
+    const m = parseMatrix3d(await tilt(next));
+    expect(m![14], 'neighbour translateZ').toBeLessThan(0);
+    await expect(page.locator('#gallery [class*="dot"], #gallery [role="tablist"]')).toHaveCount(0);
+    await noHorizontalOverflow(page);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('gallery.layout.nojs — strip without JavaScript', async ({ page }) => {
+      await page.goto('index.html');
+      const stage = page.locator('#gallery .gallery__stage');
+      await expect(stage).toBeAttached();
+      const css = await stage.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { display: cs.display, overflowX: cs.overflowX, snap: cs.scrollSnapType, scrollable: el.scrollWidth > el.clientWidth };
+      });
+      expect(css.display).toBe('flex');
+      expect(css.overflowX).toBe('auto');
+      expect(css.snap).toContain('x mandatory');
+      expect(css.scrollable, 'strip scrolls horizontally').toBe(true);
+      await expect(page.locator('#gallery .gallery__controls')).toBeHidden();
+      await expect(page.locator(SLIDES)).toHaveCount(7);
+      const hrefs = await page.$$eval('#gallery .gallery__open', (els) => els.map((e) => e.getAttribute('href') ?? ''));
+      expect(hrefs.every((h) => /\.jpg$/.test(h))).toBe(true);
+      await noHorizontalOverflow(page);
+    });
+  });
+
+  test('gallery.nav.buttons — ◀ ▶ move one photo', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop only: narrow screens hide the arrows (gallery.nav.narrow-buttons)');
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const prev = page.locator('#gallery [data-gallery-prev]');
+    const next = page.locator('#gallery [data-gallery-next]');
+    await expect(next).toBeVisible();
+    const box = await next.boundingBox();
+    expect(box && box.width >= 44 && box.height >= 44, `next box ${JSON.stringify(box)}`).toBe(true);
+    const start = await currentIndex(page);
+    await prev.click();
+    expect(await currentIndex(page)).toBe((start + 6) % 7);
+    await next.click();
+    expect(await currentIndex(page)).toBe(start);
+    await next.click();
+    expect(await currentIndex(page)).toBe((start + 1) % 7);
+    await expect(page.locator('#gallery .gallery__status')).toHaveText(`Ảnh ${((start + 1) % 7) + 1} / 7: Gallery ${((start + 1) % 7) + 1}`);
+  });
+
+  test('gallery.nav.keys — arrow, Home and End keys', async ({ page }) => {
+    await openGallery(page);
+    await page.locator('#gallery .gallery__open[tabindex="0"]').focus(); // focus pauses autoplay
+    await page.keyboard.press('Home');
+    expect(await currentIndex(page)).toBe(0);
+    await page.keyboard.press('ArrowRight');
+    expect(await currentIndex(page)).toBe(1);
+    expect(await focusedIndex(page)).toBe(1);
+    await page.keyboard.press('End');
+    expect(await currentIndex(page)).toBe(6);
+    expect(await focusedIndex(page)).toBe(6);
+    await page.keyboard.press('Home');
+    expect(await currentIndex(page)).toBe(0);
+    expect(await focusedIndex(page)).toBe(0);
+  });
+
+  test('gallery.nav.swipe — horizontal swipe changes photo, vertical scroll still works', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile only: swipe is a touch gesture');
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const start = await currentIndex(page);
+    const box = await page.locator('#gallery .gallery__stage').boundingBox();
+    expect(box).not.toBeNull();
+    const x = box!.x + box!.width / 2;
+    const y = box!.y + box!.height / 2;
+    await touchDrag(page, x, y, -120, 0);
+    expect(await currentIndex(page)).toBe((start + 1) % 7);
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).not.toHaveAttribute('open', '');
+    const before = await page.evaluate(() => window.scrollY);
+    await touchDrag(page, x, y, 0, -200);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+    expect(await currentIndex(page)).toBe((start + 1) % 7);
+  });
+
+  test('gallery.nav.tap-neighbour — tapping a neighbour centres it', async ({ page }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const next = ((await currentIndex(page)) + 1) % 7;
+    // A visible part of the neighbour: the centre print overlaps its middle, so take a point the neighbour itself receives.
+    // The 600 ms slide move settles first; poll until the neighbour is on screen and receives a point of its own.
+    const findPoint = () => page.evaluate((idx) => {
+      const print = document.querySelector<HTMLElement>(`#gallery .gallery__item[data-index="${idx}"] .gallery__print`);
+      if (!print) return null;
+      const r = print.getBoundingClientRect();
+      for (const fx of [0.9, 0.8, 0.7, 0.6, 0.4, 0.3, 0.2, 0.1]) {
+        for (const fy of [0.5, 0.3, 0.7]) {
+          const x = r.x + r.width * fx;
+          const y = r.y + r.height * fy;
+          if (document.elementFromPoint(x, y)?.closest('.gallery__item')?.getAttribute('data-index') === String(idx)) return { x, y };
+        }
+      }
+      return null;
+    }, next);
+    let point: { x: number; y: number } | null = null;
+    await expect.poll(async () => (point = await findPoint())).not.toBeNull();
+    // A plain press and release (a tap), without Playwright's actionability wait.
+    await page.mouse.move(point!.x, point!.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(await currentIndex(page)).toBe(next);
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).not.toHaveAttribute('open', '');
+  });
+
+  test('gallery.nav.narrow-buttons — ◀ ▶ hidden on narrow screens but focusable', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile only: 390x844 hides the arrows visually');
+    await openGallery(page);
+    for (const sel of ['[data-gallery-prev]', '[data-gallery-next]']) {
+      const btn = page.locator(`#gallery ${sel}`);
+      await expect(btn).toBeAttached();
+      const hidden = await btn.boundingBox();
+      expect(hidden && hidden.width <= 1 && hidden.height <= 1, `visually hidden ${JSON.stringify(hidden)}`).toBe(true);
+      await btn.focus();
+      const shown = await btn.boundingBox();
+      expect(shown && shown.width >= 44 && shown.height >= 44, `focused ${JSON.stringify(shown)}`).toBe(true);
+    }
+  });
+
+  test('gallery.a11y.roving — one tab stop for the photos', async ({ page }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const check = async () => {
+      const cur = await currentIndex(page);
+      await expect(page.locator('#gallery .gallery__open[tabindex="0"]')).toHaveCount(1);
+      await expect(page.locator('#gallery .gallery__open[tabindex="-1"]')).toHaveCount(6);
+      await expect(page.locator(`#gallery .gallery__item[data-index="${cur}"] .gallery__open[tabindex="0"]`)).toHaveCount(1);
+      await expect(page.locator('#gallery .gallery__item[aria-hidden="true"]')).toHaveCount(6);
+      await expect(page.locator(`#gallery .gallery__item[data-index="${cur}"]`)).not.toHaveAttribute('aria-hidden', 'true');
+    };
+    await check();
+    await page.locator('#gallery .gallery__open[tabindex="0"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await check();
+  });
+
+  test('gallery.a11y.live — current photo is announced', async ({ page }) => {
+    await openGallery(page);
+    const status = page.locator('#gallery .gallery__status');
+    // Autoplay runs while the pointer is away and focus is outside the carousel: the live region is silent.
+    await page.mouse.move(1, 1);
+    await expect(status).toHaveAttribute('aria-live', 'off');
+    await page.locator('#gallery .gallery__open[tabindex="0"]').focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(status).toHaveText('Ảnh 3 / 7: Gallery 3');
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+  });
+
+  test('gallery.a11y.targets — controls are large and visibly focused', async ({ page }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    for (const sel of ['[data-gallery-prev]', '[data-gallery-next]']) {
+      const btn = page.locator(`#gallery ${sel}`);
+      await btn.focus();
+      const box = await btn.boundingBox();
+      expect(box && box.width >= 44 && box.height >= 44, `${sel} box ${JSON.stringify(box)}`).toBe(true);
+      const outline = await btn.evaluate((el) => getComputedStyle(el).outlineWidth);
+      expect(outline, `${sel} outline on focus`).toBe('3px');
+    }
+    // Lightbox: open with Enter on the centre link, which focuses the close button.
+    await page.locator('#gallery .gallery__open[tabindex="0"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).toHaveAttribute('open', '');
+    for (const sel of ['.gallery__lb-close', '.gallery__lb-prev', '.gallery__lb-next']) {
+      const btn = page.locator(`#gallery dialog.gallery__lightbox ${sel}`);
+      await expect(btn).toBeVisible();
+      const box = await btn.boundingBox();
+      expect(box && box.width >= 44 && box.height >= 44, `${sel} box ${JSON.stringify(box)}`).toBe(true);
+    }
+    await btnOutlineIs(page, '.gallery__lb-close');
+  });
+});
+
+async function btnOutlineIs(page: Page, sel: string) {
+  const btn = page.locator(`#gallery dialog.gallery__lightbox ${sel}`);
+  await btn.focus();
+  expect(await btn.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe('3px');
+}
+
 test.describe('RSVP page (dang-ky/)', () => {
   test('fits one viewport, upserts by phone, thanks the guest and returns to the home page', async ({ page }) => {
     const { webhook } = fixture();
