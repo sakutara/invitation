@@ -78,7 +78,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: W1
   - Done when: jsdom test (markup from `gallerySlideshow`) shows `--o/--a/--z/data-shown/data-wrap` written only on change, `aria-hidden` and tabindex roving, prev/next + ArrowLeft/Right/Home/End, focus follows on keyboard moves, `visible` from matchMedia, controls un-hidden when count > 1, live text `Ảnh i / n: caption`; `initGallery` returns a cleanup and is called once from `scripts/index.ts`.
 
-- [ ] 3.2 Pointer: swipe, tap neighbour, drag follow
+- [x] 3.2 Pointer: swipe, tap neighbour, drag follow
   - Scenarios: gallery.nav.swipe, gallery.nav.tap-neighbour, ui.gallery.motion.m3
   - Files: src/frontend/scripts/gallery.ts, tests/unit/gallery-pointer.test.ts
   - Test: `npx vitest run tests/unit/gallery-pointer.test.ts tests/unit/gallery-init.test.ts`
