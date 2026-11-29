@@ -48,7 +48,7 @@
   - UI: —
   - Done when: (a) wrap `Element.prototype.getBoundingClientRect` via `addInitScript`, scroll through the scene in steps, assert 0 calls from scroll frames; (b) after `scrollTo` + 1 rAF, computed `--scene` equals `sceneProgress` of `scrollY` and does not change over the next 400 ms; (c) reduced-motion run pins to 1; (d) no horizontal overflow at both viewports. Test names contain the scenario ids.
 
-- [ ] 3.2 Perf check and main check
+- [x] 3.2 Perf check and main check
   - Scenarios: —
   - Files: .orchestra/runs/fix-scroll-jank/after.md
   - Test: `node .orchestra/runs/fix-scroll-jank/tools/measure.cjs` (as in diagnosis.md), then `npm run typecheck && npm test && openspec validate --all --strict && npm run test:e2e`
