@@ -94,7 +94,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: —
   - Done when: fake-timer test: advance every 4000 ms in view; stops on hover (mouse), focus-within, hidden tab, < 35 % in view, lightbox open, reduced motion (also on change); manual move resumes after 8000 ms idle; aria-live `off` while running, `polite` otherwise; no IntersectionObserver = no autoplay.
 
-- [ ] 3.4 Lightbox behaviour
+- [x] 3.4 Lightbox behaviour
   - Scenarios: gallery.lightbox.open, gallery.lightbox.nav, gallery.lightbox.close, ui.gallery.motion.m5-m6, ui.gallery.motion.m7
   - Files: src/frontend/scripts/gallery.ts, tests/unit/gallery-lightbox.test.ts
   - Test: `npx vitest run tests/unit/gallery-lightbox.test.ts tests/unit/gallery-init.test.ts`
