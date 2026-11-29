@@ -8,22 +8,33 @@ const round3 = (n: number) => String(Math.round(n * 1000) / 1000);
 describe('scroll-scene (no time smoothing)', () => {
   let rafQueue: FrameRequestCallback[];
   let reduced: boolean;
-  let sceneTop: number;
-  let trackedTop: number;
+  /** Page-space tops (document coordinates); the viewport rect is pageTop - scrollY. */
+  let scenePageTop: number;
+  let trackedPageTop: number;
+  /** Number of getBoundingClientRect calls on the scene and tracked elements. */
+  let reads: number;
   const cleanups: (() => void)[] = [];
 
   beforeEach(() => {
     rafQueue = [];
     reduced = false;
-    sceneTop = 0;
-    trackedTop = 400;
+    scenePageTop = 0;
+    trackedPageTop = 400;
+    reads = 0;
     document.body.innerHTML = `
       <div data-scroll-scene id="scene"><div class="envelope__flap"></div></div>
       <div data-scroll-progress data-scroll-span="0.7" id="tracked"></div>`;
     const rect = (top: number, height: number) =>
       ({ top, height, bottom: top + height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON() {} }) as DOMRect;
-    document.getElementById('scene')!.getBoundingClientRect = () => rect(sceneTop, 2000);
-    document.getElementById('tracked')!.getBoundingClientRect = () => rect(trackedTop, 100);
+    document.getElementById('scene')!.getBoundingClientRect = () => {
+      reads++;
+      return rect(scenePageTop - window.scrollY, 2000);
+    };
+    document.getElementById('tracked')!.getBoundingClientRect = () => {
+      reads++;
+      return rect(trackedPageTop - window.scrollY, 100);
+    };
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
     Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
     window.requestAnimationFrame = (cb) => { rafQueue.push(cb); return rafQueue.length; };
     window.cancelAnimationFrame = vi.fn();
@@ -33,27 +44,85 @@ describe('scroll-scene (no time smoothing)', () => {
   afterEach(() => {
     cleanups.splice(0).forEach((d) => d());
     document.body.innerHTML = '';
+    delete (window as any).ResizeObserver;
   });
 
   const init = () => { const d = initScrollScenes(document, window); cleanups.push(d); return d; };
   const flush = () => { const q = rafQueue.splice(0); q.forEach((cb) => cb(0)); };
+  const scrollTo = (y: number) => {
+    Object.defineProperty(window, 'scrollY', { value: y, writable: true, configurable: true });
+    window.dispatchEvent(new Event('scroll'));
+  };
   const scene = () => document.getElementById('scene')!;
   const tracked = () => document.getElementById('tracked')!;
 
-  it('scroll.lag.zero: after a scroll and one frame --scene and --sp equal the pure functions of scrollY', () => {
+  it('scroll.noforcedlayout: a scroll frame calls getBoundingClientRect zero times', () => {
     init();
-    sceneTop = -600; // scrollY moved
-    window.dispatchEvent(new Event('scroll'));
+    expect(reads).toBeGreaterThan(0); // init measures
+    reads = 0;
+    scrollTo(600);
+    flush();
+    scrollTo(900);
+    flush();
+    expect(reads).toBe(0);
+  });
+
+  it('scroll.noforcedlayout: geometry is measured on init, resize and load only', () => {
+    init();
+    expect(reads).toBe(2); // one read each for the scene and the tracked element
+    scrollTo(300);
+    flush();
+    expect(reads).toBe(2);
+    window.dispatchEvent(new Event('resize'));
+    expect(reads).toBe(4); // measure() runs in the resize handler
+    flush();
+    expect(reads).toBe(4);
+    window.dispatchEvent(new Event('load'));
+    expect(reads).toBe(6);
+    flush();
+    expect(reads).toBe(6);
+  });
+
+  it('scroll.noforcedlayout: a ResizeObserver on document.body re-measures; it is skipped when missing', () => {
+    let fire: () => void = () => {};
+    const observed: unknown[] = [];
+    const disconnect = vi.fn();
+    (window as any).ResizeObserver = class {
+      constructor(cb: () => void) { fire = cb; }
+      observe(el: unknown) { observed.push(el); }
+      disconnect() { disconnect(); }
+    };
+    const cleanup = init();
+    expect(observed).toEqual([document.body]);
+    reads = 0;
+    fire();
+    expect(reads).toBe(2);
+    cleanup();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('scroll.noforcedlayout: values after a scroll frame equal the pure functions of scrollY', () => {
+    init();
+    scrollTo(600); // scene top -600, tracked top 400 - 600 = -200
     flush();
     expect(scene().style.getPropertyValue('--scene')).toBe(round3(sceneProgress(-600, 2000, 800)));
     expect(parseFloat(scene().style.getPropertyValue('--scene'))).toBe(0.5);
-    expect(tracked().style.getPropertyValue('--sp')).toBe(round3(entryProgress(400, 800, 0.7)));
+    expect(tracked().style.getPropertyValue('--sp')).toBe(round3(entryProgress(-200, 800, 0.7)));
+  });
+
+  it('scroll.noforcedlayout: a resize re-measures the cached offsets used by later frames', () => {
+    init();
+    trackedPageTop = 1000; // layout moved the tracked element
+    window.dispatchEvent(new Event('resize'));
+    flush();
+    scrollTo(300);
+    flush();
+    expect(tracked().style.getPropertyValue('--sp')).toBe(round3(entryProgress(1000 - 300, 800, 0.7)));
   });
 
   it('scroll.lag.zero: a frame without a further scroll writes nothing and schedules no rAF', () => {
     init();
-    sceneTop = -600;
-    window.dispatchEvent(new Event('scroll'));
+    scrollTo(600);
     flush();
     const setSpy = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
     flush();
@@ -64,8 +133,7 @@ describe('scroll-scene (no time smoothing)', () => {
 
   it('scroll.lag.zero: the value does not move after scrolling stops', () => {
     init();
-    sceneTop = -300;
-    window.dispatchEvent(new Event('scroll'));
+    scrollTo(300);
     flush();
     const first = scene().style.getPropertyValue('--scene');
     flush();
@@ -80,8 +148,7 @@ describe('scroll-scene (no time smoothing)', () => {
   it('scroll.reduced: reduced motion pins --scene, phase variables and --sp to 1', () => {
     reduced = true;
     init();
-    sceneTop = -600;
-    window.dispatchEvent(new Event('scroll'));
+    scrollTo(600);
     flush();
     expect(scene().style.getPropertyValue('--scene')).toBe('1');
     for (const v of ['--cover', '--stage', '--flap', '--rise', '--fan', '--read']) {

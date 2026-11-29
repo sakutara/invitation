@@ -52,6 +52,30 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   /** Last value written per element; CSS variables are written only when the value changes. */
   const written = new Map<HTMLElement, string>();
 
+  /** Cached page-space geometry (document coordinates), written only by measure(). */
+  interface Geo { el: HTMLElement; pageTop: number; height: number; span: number }
+  let sceneGeo: Geo[] = [];
+  let trackedGeo: Geo[] = [];
+
+  const scrollY = () => win.scrollY ?? win.pageYOffset ?? 0;
+
+  /**
+   * The only place that reads layout. Scene geometry is taken from the scene section itself (not a sticky
+   * child), so its page top does not change while scrolling. All reads happen before any result is stored.
+   */
+  const measure = () => {
+    const y = scrollY();
+    const sceneRects = scenes.map((el) => el.getBoundingClientRect());
+    const trackedRects = tracked.map((el) => el.getBoundingClientRect());
+    sceneGeo = scenes.map((el, i) => ({ el, pageTop: sceneRects[i].top + y, height: sceneRects[i].height, span: 0 }));
+    trackedGeo = tracked.map((el, i) => ({
+      el,
+      pageTop: trackedRects[i].top + y,
+      height: trackedRects[i].height,
+      span: Number(el.dataset.scrollSpan) || 0.7,
+    }));
+  };
+
   const writeScene = (scene: HTMLElement, p: number) => {
     const key = String(round(p));
     if (written.get(scene) === key) return;
@@ -64,44 +88,58 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
     scene.classList.toggle('is-done', p >= 0.999);
   };
 
-  /** One frame: every value is computed from the current scroll position and written synchronously. */
+  /** One frame: compute every value from cached geometry and scrollY, then write. No layout reads. */
   const update = () => {
     frame = 0;
     const vh = win.innerHeight;
-    for (const scene of scenes) {
-      const r = scene.getBoundingClientRect();
-      writeScene(scene, reduced ? 1 : sceneProgress(r.top, r.height, vh));
-    }
-    for (const el of tracked) {
-      const r = el.getBoundingClientRect();
-      if (r.bottom < -vh || r.top > vh * 2) continue;
-      const span = Number(el.dataset.scrollSpan) || 0.7;
-      const v = reduced ? 1 : entryProgress(r.top, vh, span);
+    const y = scrollY();
+    const sceneValues = sceneGeo.map((g) => (reduced ? 1 : sceneProgress(g.pageTop - y, g.height, vh)));
+    const trackedValues = trackedGeo.map((g) => {
+      const top = g.pageTop - y;
+      if (top + g.height < -vh || top > vh * 2) return null;
+      return reduced ? 1 : entryProgress(top, vh, g.span);
+    });
+    sceneGeo.forEach((g, i) => writeScene(g.el, sceneValues[i]));
+    trackedGeo.forEach((g, i) => {
+      const v = trackedValues[i];
+      if (v === null) return;
       const key = String(round(v));
-      if (written.get(el) !== key) {
-        written.set(el, key);
-        el.style.setProperty('--sp', key);
+      if (written.get(g.el) !== key) {
+        written.set(g.el, key);
+        g.el.style.setProperty('--sp', key);
       }
-    }
+    });
   };
   const schedule = () => {
     if (!frame) frame = win.requestAnimationFrame(update);
+  };
+  const onResize = () => {
+    measure();
+    schedule();
   };
   const onMotion = (e: MediaQueryListEvent) => {
     reduced = e.matches;
     schedule();
   };
+  // Re-measure when the body changes size (late images, fonts, content); guarded for environments without it.
+  const RO = (win as Window & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+  const ro = typeof RO === 'function' ? new RO(onResize) : null;
+  ro?.observe(win.document.body);
 
   win.addEventListener('scroll', schedule, { passive: true });
-  win.addEventListener('resize', schedule, { passive: true });
+  win.addEventListener('resize', onResize, { passive: true });
+  win.addEventListener('load', onResize);
   mq?.addEventListener?.('change', onMotion);
-  // First paint: write the current scroll position straight away (no entrance from 0 on reload mid-page).
+  // First paint: measure once, then write the current scroll position straight away (no entrance from 0 on reload mid-page).
+  measure();
   update();
 
   return () => {
     win.removeEventListener('scroll', schedule);
-    win.removeEventListener('resize', schedule);
+    win.removeEventListener('resize', onResize);
+    win.removeEventListener('load', onResize);
     mq?.removeEventListener?.('change', onMotion);
+    ro?.disconnect();
     if (frame) win.cancelAnimationFrame(frame);
     frame = 0;
   };
