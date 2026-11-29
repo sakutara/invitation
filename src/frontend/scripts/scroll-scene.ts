@@ -4,8 +4,8 @@
  *   un-sticks) is split into overlapping phases, each written as a CSS variable (--cover, --flap, --rise, …).
  * - [data-scroll-progress]: any element; --sp goes 0 -> 1 while its top travels from the viewport bottom
  *   up by `data-scroll-span` viewport heights (default 0.7). Drives entrances, the calendar heart, etc.
- * Every value eases toward its scroll target frame by frame (critically damped), so wheel steps and
- * touch flicks turn into one continuous motion instead of jumps. Reduced motion pins everything to 1.
+ * Every value is a pure function of the scroll position, written in the same frame (no easing, no lag).
+ * Reduced motion pins everything to 1.
  */
 
 export const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
@@ -41,13 +41,6 @@ export function entryProgress(top: number, viewportHeight: number, span = 0.7): 
   return clamp01((viewportHeight - top) / (viewportHeight * span));
 }
 
-/** One smoothing step: move `current` toward `target`, frame-rate independent (`dt` in ms). */
-export function follow(current: number, target: number, dt: number, halfLifeMs = 70): number {
-  const k = 1 - Math.pow(0.5, Math.max(0, dt) / halfLifeMs);
-  const next = current + (target - current) * k;
-  return Math.abs(target - next) < 0.0005 ? target : next;
-}
-
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export function initScrollScenes(root: ParentNode = document, win: Window = window): () => void {
@@ -56,17 +49,8 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   const mq = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   let reduced = !!mq?.matches;
   let frame = 0;
-  let last = 0;
-  /** Displayed (smoothed) value per element; written as CSS variables only when it changes. */
-  const shown = new Map<HTMLElement, number>();
+  /** Last value written per element; CSS variables are written only when the value changes. */
   const written = new Map<HTMLElement, string>();
-
-  const ease = (el: HTMLElement, target: number, dt: number, jump: boolean) => {
-    const cur = shown.get(el);
-    const next = cur === undefined || jump ? target : follow(cur, target, dt);
-    shown.set(el, next);
-    return next;
-  };
 
   const writeScene = (scene: HTMLElement, p: number) => {
     const key = String(round(p));
@@ -80,34 +64,25 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
     scene.classList.toggle('is-done', p >= 0.999);
   };
 
-  const update = (now: number) => {
+  /** One frame: every value is computed from the current scroll position and written synchronously. */
+  const update = () => {
     frame = 0;
-    const dt = last ? Math.min(64, now - last) : 16;
-    last = now;
     const vh = win.innerHeight;
-    let moving = false;
     for (const scene of scenes) {
       const r = scene.getBoundingClientRect();
-      const target = reduced ? 1 : sceneProgress(r.top, r.height, vh);
-      const p = ease(scene, target, dt, reduced);
-      if (p !== target) moving = true;
-      writeScene(scene, p);
+      writeScene(scene, reduced ? 1 : sceneProgress(r.top, r.height, vh));
     }
     for (const el of tracked) {
       const r = el.getBoundingClientRect();
       if (r.bottom < -vh || r.top > vh * 2) continue;
       const span = Number(el.dataset.scrollSpan) || 0.7;
-      const target = reduced ? 1 : entryProgress(r.top, vh, span);
-      const v = ease(el, target, dt, reduced);
-      if (v !== target) moving = true;
+      const v = reduced ? 1 : entryProgress(r.top, vh, span);
       const key = String(round(v));
       if (written.get(el) !== key) {
         written.set(el, key);
         el.style.setProperty('--sp', key);
       }
     }
-    if (moving) frame = win.requestAnimationFrame(update);
-    else last = 0;
   };
   const schedule = () => {
     if (!frame) frame = win.requestAnimationFrame(update);
@@ -120,21 +95,15 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   win.addEventListener('scroll', schedule, { passive: true });
   win.addEventListener('resize', schedule, { passive: true });
   mq?.addEventListener?.('change', onMotion);
-  // First paint: jump straight to the current scroll position (no easing in from 0 on reload mid-page).
-  const vh0 = win.innerHeight;
-  for (const scene of scenes) {
-    const r = scene.getBoundingClientRect();
-    const p = reduced ? 1 : sceneProgress(r.top, r.height, vh0);
-    shown.set(scene, p);
-    writeScene(scene, p);
-  }
-  update(0);
+  // First paint: write the current scroll position straight away (no entrance from 0 on reload mid-page).
+  update();
 
   return () => {
     win.removeEventListener('scroll', schedule);
     win.removeEventListener('resize', schedule);
     mq?.removeEventListener?.('change', onMotion);
     if (frame) win.cancelAnimationFrame(frame);
+    frame = 0;
   };
 }
 

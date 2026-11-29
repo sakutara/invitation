@@ -3,7 +3,6 @@ import { describe, it, expect } from 'vitest';
 import { monthGrid, buildIcs, toIcsUtc, googleCalendarUrl } from '../../src/shared/wedding-calendar';
 import { sceneProgress, phaseValues, entryProgress, ENVELOPE_PHASES } from '../../src/frontend/scripts/scroll-scene';
 import { countdownParts } from '../../src/frontend/scripts/invite';
-import { follow } from '../../src/frontend/scripts/scroll-scene';
 import { nextIndex } from '../../src/frontend/scripts/music';
 import { lunarLine, solarToLunar, canChiYear } from '../../src/shared/lunar-calendar';
 import { guestNameLine, presenceLine } from '../../src/shared/invitation-formatter';
@@ -145,14 +144,6 @@ describe('scroll scene', () => {
       const v = Object.values(at(p));
       expect(v.some((x) => x > 0 && x < 1), String(p)).toBe(true);
     }
-  });
-  it('eases toward the scroll target frame by frame', () => {
-    const a = follow(0, 1, 16);
-    expect(a).toBeGreaterThan(0);
-    expect(a).toBeLessThan(1);
-    expect(follow(a, 1, 16)).toBeGreaterThan(a);
-    expect(follow(0.9998, 1, 16)).toBe(1);
-    expect(follow(0, 1, 1000)).toBe(1);
   });
 });
 
