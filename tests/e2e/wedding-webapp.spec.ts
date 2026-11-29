@@ -37,8 +37,8 @@ test.describe('Announcement page (index.html)', () => {
     await page.goto('index.html');
     await expect(page.locator('#gallery .gallery__item')).toHaveCount(7);
     // Gallery photos are lazy and sit below the envelope scene.
-    await page.locator('#gallery img').first().scrollIntoViewIfNeeded();
-    await expect(page.locator('#gallery img').first()).toHaveJSProperty('complete', true);
+    await page.locator('#gallery .gallery__item[data-index="0"] img').scrollIntoViewIfNeeded();
+    await expect(page.locator('#gallery .gallery__item[data-index="0"] img')).toHaveJSProperty('complete', true);
     // Back up: on desktop the later sheets are stacked over the hero once you have scrolled past it.
     await page.evaluate(() => window.scrollTo(0, 0));
     const cta = page.locator('a[data-cta="rsvp-bottom"]');
