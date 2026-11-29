@@ -41,11 +41,11 @@ Profile written by SA discovery 2026-11-29 (status: draft until the owner approv
 |---|---|
 | install deps | `npm install` |
 | typecheck | `npm run typecheck` (verified, clean) |
-| unit tests (all) | `npm test` (vitest; verified 28 files / 367 tests pass) |
+| unit tests (all) | `npm test` (vitest; verified 40 files / 555 tests pass) |
 | unit tests, capped workers | `npx vitest run --maxWorkers=2` |
 | single test file | `npx vitest run <file>` |
 | lint | none configured |
-| e2e | `npm run test:e2e` (playwright, chromium, projects mobile-390x844 + fullhd-1920x1080; builds a fixture site into `dist-e2e/` via `scripts/e2e-fixture.ts`) — verified 26 pass / **4 fail** on main (see Known debt) |
+| e2e | `npm run test:e2e` (playwright, chromium, projects mobile-390x844 + fullhd-1920x1080; builds a fixture site into `dist-e2e/` via `scripts/e2e-fixture.ts`) — 87 pass / 3 skipped on main at bda59c3 |
 | e2e ports | 4173 (override with `E2E_PORT`); CMS dev server 4321 (`PORT`) |
 | build | `WEDDING_DIST=docs npm run build` (writes the public site into `docs/`; `scripts/build.ts` default is now `docs/`) |
 | main check (after each merge) | `npm run typecheck && npm test && openspec validate --all --strict` (+ `npm run test:e2e` when anything under `src/frontend/` changed) |
