@@ -75,7 +75,7 @@ describe('gallery.css', () => {
   describe('coverflow layout', () => {
     it('gallery.layout.coverflow: stage has perspective and section clips overflow', () => {
       expect(declsFor('.gallery__stage').perspective).toBeDefined();
-      expect(declsFor('.gallery').overflow).toBe('clip');
+      expect(declsFor('.gallery')['overflow-x']).toBe('clip');
     });
 
     it('gallery.layout.coverflow: slide transform is driven by --o, --a, --s and --z', () => {

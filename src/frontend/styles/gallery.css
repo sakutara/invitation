@@ -14,7 +14,7 @@
 
 .gallery {
   position: relative;
-  overflow: clip;
+  overflow-x: clip;
 }
 
 /* Coverflow stage: perspective for the 3D slides, sized by the slide box. */
