@@ -16,7 +16,7 @@
   - UI: —
   - Done when: test copies deploy.sh into a temp git repo (bare temp remote, branch main, `SKIP_BUILD=1`), asserts commit/CNAME/.nojekyll/remote main, unchanged -> no new commit, missing page -> non-zero; script has no gh-pages/DEPLOY_REPO/rsync/clone, pushes only `origin main`; real `docs/` untouched by tests.
 
-- [ ] 1.3 Docs sync
+- [x] 1.3 Docs sync
   - Scenarios: —
   - Files: .claude/orchestra.md, README.md (only if it mentions dist/ or gh-pages)
   - Test: `npm run typecheck && npm test && openspec validate --all --strict`

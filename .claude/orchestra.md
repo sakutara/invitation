@@ -49,7 +49,7 @@ Profile written by SA discovery 2026-11-29 (status: draft until the owner approv
 | e2e ports | 4173 (override with `E2E_PORT`); CMS dev server 4321 (`PORT`) |
 | build | `WEDDING_DIST=docs npm run build` (writes the public site into `docs/`; `scripts/build.ts` default is now `docs/`) |
 | main check (after each merge) | `npm run typecheck && npm test && openspec validate --all --strict` (+ `npm run test:e2e` when anything under `src/frontend/` changed) |
-| deploy | `WEDDING_DIST=docs npm run build`, then `git add docs && git commit && git push origin main` |
+| deploy | `npm run deploy` (builds into `docs/`, ensures CNAME + .nojekyll, commits `docs/` on main, pushes `origin main` only; refuses off main) |
 
 ## Artifacts (where each role writes)
 | artifact | path | validate |
@@ -96,11 +96,8 @@ Profile written by SA discovery 2026-11-29 (status: draft until the owner approv
 - preconditions: `data/wedding.db` and `data/media/` present locally; typecheck + unit tests green.
 
 ## Open questions for the owner
-1. `scripts/deploy.sh` (`npm run deploy`) still publishes `dist/` to a **gh-pages branch** of
-   `git@github.com:sakutara/invitation.git`, contradicting the main:/docs rule. Retire it, or
-   point it at docs/? (left unchanged)
-2. `npm run dev` (`src/backend/server.ts:438`) auto-builds into `dist/`, not `docs/`; only
-   `npm run build` targets `docs/`. Intended?
+1. (resolved 2026-11-29, fix-build-target) `npm run deploy` and `npm run dev` now target `docs/` on main.
+2. (resolved, see 1)
 3. `docs/assets/data/guests-map.json` is published (built from the guest table); confirm it may
    contain only non-personal data before guests are added (currently `{}`).
 4. Knowledge base location: new orchestra knowledge in `knowledge/` beside the pinned `okf/`

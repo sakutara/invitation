@@ -1,6 +1,6 @@
 # Wedding Webapp
 
-Local CMS (SQLite) → auto-built static site in `dist/` (`/` → `index.html`, `/thiep-moi/`, `/dang-ky/`;
+Local CMS (SQLite) → auto-built static site in `docs/` (`/` → `index.html`, `/thiep-moi/`, `/dang-ky/`;
 the old `invite.html` / `rsvp.html` only redirect, keeping `?khach=…`).
 Specs: `openspec/`, domain rules: `okf/`, plan: `PLAN.md`.
 
@@ -8,17 +8,17 @@ Specs: `openspec/`, domain rules: `okf/`, plan: `PLAN.md`.
 
 ```bash
 npm install
-npm run dev        # local CMS + Bulk Studio at http://127.0.0.1:4321 (auto-rebuilds dist/ on every change)
-npm run build      # one-off build of data/wedding.db into dist/
+npm run dev        # local CMS + Bulk Studio at http://127.0.0.1:4321 (auto-rebuilds docs/ on every change)
+npm run build      # one-off build of data/wedding.db into docs/
 npm test           # unit + integration (vitest)
 npm run test:e2e   # Playwright, Mobile 390x844 + FullHD 1920x1080
 npm run typecheck
 ```
 
-Background music: upload tracks in the CMS (**Nhạc nền**). They are copied to `dist/assets/music/` and play in
+Background music: upload tracks in the CMS (**Nhạc nền**). They are copied to `docs/assets/music/` and play in
 order on the announcement and invitation pages (browsers that block autoplay start on the first tap).
 
-Deploy by uploading `dist/` to any static host. `data/` (SQLite, original photos) stays on your machine.
+Deploy with `npm run deploy` (commits `docs/` on `main` and pushes `main`; GitHub Pages serves `main:/docs`). `data/` (SQLite, original photos) stays on your machine.
 
 ## Google Sheets (RSVP + guest roster)
 
