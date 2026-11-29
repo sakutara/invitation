@@ -62,11 +62,21 @@ export function entryProgress(top: number, viewportHeight: number, span = 0.7): 
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
+/**
+ * True when the browser runs scroll-driven animations (`animation-timeline: view()`). Then main.css owns --sp of
+ * [data-scroll-progress] while motion is not reduced, and this script writes no --sp (scenes stay on the JS path).
+ */
+export const supportsViewTimeline = (win: Window): boolean =>
+  !!(win as Window & { CSS?: { supports?: (prop: string, value: string) => boolean } }).CSS?.supports?.('animation-timeline', 'view()');
+
 export function initScrollScenes(root: ParentNode = document, win: Window = window): () => void {
   const scenes = Array.from(root.querySelectorAll<HTMLElement>('[data-scroll-scene]'));
   const tracked = Array.from(root.querySelectorAll<HTMLElement>('[data-scroll-progress]'));
   const mq = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   let reduced = !!mq?.matches;
+  const cssTimeline = supportsViewTimeline(win);
+  /** --sp is written by JS only when the CSS timeline does not own it (no support, or reduced motion). */
+  const jsTracks = () => !(cssTimeline && !reduced);
   let frame = 0;
   /** Last value written per element; CSS variables are written only when the value changes. */
   const written = new Map<HTMLElement, string>();
@@ -94,14 +104,17 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   const measure = () => {
     const y = scrollY();
     const sceneRects = scenes.map((el) => el.getBoundingClientRect());
-    const trackedRects = tracked.map((el) => el.getBoundingClientRect());
+    const trackOn = jsTracks();
+    const trackedRects = trackOn ? tracked.map((el) => el.getBoundingClientRect()) : [];
     sceneGeo = scenes.map((el, i) => ({ el, pageTop: sceneRects[i].top + y, height: sceneRects[i].height, span: 0 }));
-    trackedGeo = tracked.map((el, i) => ({
-      el,
-      pageTop: trackedRects[i].top + y,
-      height: trackedRects[i].height,
-      span: Number(el.dataset.scrollSpan) || 0.7,
-    }));
+    trackedGeo = trackOn
+      ? tracked.map((el, i) => ({
+          el,
+          pageTop: trackedRects[i].top + y,
+          height: trackedRects[i].height,
+          span: Number(el.dataset.scrollSpan) || 0.7,
+        }))
+      : [];
   };
 
   /** Scene root: the open/done classes only (toggled when they change; no inline variables). */
@@ -160,6 +173,9 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   };
   const onMotion = (e: MediaQueryListEvent) => {
     reduced = e.matches;
+    measure();
+    // Motion switched off: the inline pin from the reduced state must not linger; the CSS animation owns --sp again.
+    if (!jsTracks()) for (const el of tracked) { el.style.removeProperty('--sp'); written.delete(el); }
     schedule();
   };
   // Re-measure when the body changes size (late images, fonts, content); guarded for environments without it.
