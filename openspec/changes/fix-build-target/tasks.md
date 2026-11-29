@@ -1,6 +1,6 @@
 ## 1. Fix build target
 
-- [ ] 1.1 Dev server default build dir is docs/
+- [x] 1.1 Dev server default build dir is docs/
   - Scenarios: publishing.dev.default-dist
   - Files: src/backend/server.ts, tests/unit/dist-dir.test.ts
   - Test: `npx vitest run tests/unit/dist-dir.test.ts`
