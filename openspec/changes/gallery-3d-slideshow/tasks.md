@@ -70,7 +70,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
 
 ## 3. Behaviour (gallery.ts, serial)
 
-- [ ] 3.1 initGallery core: slide state, buttons, keys, roving focus, live region
+- [x] 3.1 initGallery core: slide state, buttons, keys, roving focus, live region
   - Scenarios: gallery.nav.buttons, gallery.nav.keys, gallery.a11y.roving, gallery.a11y.live, gallery.layout.single, gallery.nav.narrow-buttons
   - Files: src/frontend/scripts/gallery.ts, src/frontend/scripts/index.ts, tests/unit/gallery-init.test.ts
   - Test: `npx vitest run tests/unit/gallery-init.test.ts tests/unit/gallery-math.test.ts`
