@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as scrollScene from '../../src/frontend/scripts/scroll-scene';
-import { initScrollScenes, sceneProgress, entryProgress } from '../../src/frontend/scripts/scroll-scene';
+import { initScrollScenes, sceneProgress, entryProgress, phaseValues, PHASE_CONSUMERS, ENVELOPE_PHASES } from '../../src/frontend/scripts/scroll-scene';
+
+const PHASE_NAMES = Object.keys(ENVELOPE_PHASES);
 
 const round3 = (n: number) => String(Math.round(n * 1000) / 1000);
 
@@ -22,7 +24,18 @@ describe('scroll-scene (no time smoothing)', () => {
     trackedPageTop = 400;
     reads = 0;
     document.body.innerHTML = `
-      <div data-scroll-scene id="scene"><div class="envelope__flap"></div></div>
+      <div data-scroll-scene id="scene">
+        <div class="envelope-scene__sticky">
+          <div class="scene">
+            <div class="scene__floral"></div><div class="scene__blossom"></div>
+            <div class="env-part envelope__back"></div>
+            <div class="env-part envelope__flap"></div>
+            <span class="vinyl"><svg class="vinyl__waves"></svg></span>
+            <article class="env-sheet"></article>
+          </div>
+          <div class="envelope-cover"><button class="envelope-cover__seal"></button></div>
+        </div>
+      </div>
       <div data-scroll-progress data-scroll-span="0.7" id="tracked"></div>`;
     const rect = (top: number, height: number) =>
       ({ top, height, bottom: top + height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON() {} }) as DOMRect;
@@ -54,6 +67,8 @@ describe('scroll-scene (no time smoothing)', () => {
     window.dispatchEvent(new Event('scroll'));
   };
   const scene = () => document.getElementById('scene')!;
+  /** `--scene` lives on the .scene stage (a consumer), never on the scene root. */
+  const stage = () => document.querySelector<HTMLElement>('.scene')!;
   const tracked = () => document.getElementById('tracked')!;
 
   it('scroll.noforcedlayout: a scroll frame calls getBoundingClientRect zero times', () => {
@@ -105,8 +120,8 @@ describe('scroll-scene (no time smoothing)', () => {
     init();
     scrollTo(600); // scene top -600, tracked top 400 - 600 = -200
     flush();
-    expect(scene().style.getPropertyValue('--scene')).toBe(round3(sceneProgress(-600, 2000, 800)));
-    expect(parseFloat(scene().style.getPropertyValue('--scene'))).toBe(0.5);
+    expect(stage().style.getPropertyValue('--scene')).toBe(round3(sceneProgress(-600, 2000, 800)));
+    expect(parseFloat(stage().style.getPropertyValue('--scene'))).toBe(0.5);
     expect(tracked().style.getPropertyValue('--sp')).toBe(round3(entryProgress(-200, 800, 0.7)));
   });
 
@@ -135,9 +150,9 @@ describe('scroll-scene (no time smoothing)', () => {
     init();
     scrollTo(300);
     flush();
-    const first = scene().style.getPropertyValue('--scene');
+    const first = stage().style.getPropertyValue('--scene');
     flush();
-    expect(scene().style.getPropertyValue('--scene')).toBe(first);
+    expect(stage().style.getPropertyValue('--scene')).toBe(first);
     expect(first).toBe(round3(sceneProgress(-300, 2000, 800)));
   });
 
@@ -145,14 +160,36 @@ describe('scroll-scene (no time smoothing)', () => {
     expect('follow' in scrollScene).toBe(false);
   });
 
+  it('scroll.noforcedlayout: the scene root carries no phase variables; each consumer carries the phases it reads', () => {
+    init();
+    scrollTo(300);
+    flush();
+    for (const v of [...PHASE_NAMES, 'scene']) expect(scene().style.getPropertyValue(`--${v}`), `root --${v}`).toBe('');
+    const want: Record<string, number> = { ...phaseValues(sceneProgress(-300, 2000, 800)), scene: sceneProgress(-300, 2000, 800) };
+    for (const [sel, names] of Object.entries(PHASE_CONSUMERS)) {
+      const els = Array.from(scene().querySelectorAll<HTMLElement>(sel));
+      expect(els.length, sel).toBeGreaterThan(0);
+      for (const el of els) {
+        for (const n of names) expect(el.style.getPropertyValue(`--${n}`), `${sel} --${n}`).toBe(round3(want[n]));
+      }
+    }
+  });
+
+  it('scroll.noforcedlayout: the mapping lists only real phase variables and consumers are not the scene root', () => {
+    for (const names of Object.values(PHASE_CONSUMERS)) for (const n of names) expect([...PHASE_NAMES, 'scene']).toContain(n);
+    expect(Object.keys(PHASE_CONSUMERS)).not.toContain('[data-scroll-scene]');
+  });
+
   it('scroll.reduced: reduced motion pins --scene, phase variables and --sp to 1', () => {
     reduced = true;
     init();
     scrollTo(600);
     flush();
-    expect(scene().style.getPropertyValue('--scene')).toBe('1');
-    for (const v of ['--cover', '--stage', '--flap', '--rise', '--fan', '--read']) {
-      expect(scene().style.getPropertyValue(v), v).toBe('1');
+    expect(stage().style.getPropertyValue('--scene')).toBe('1');
+    for (const [sel, names] of Object.entries(PHASE_CONSUMERS)) {
+      for (const el of Array.from(scene().querySelectorAll<HTMLElement>(sel))) {
+        for (const n of names) expect(el.style.getPropertyValue(`--${n}`), `${sel} --${n}`).toBe('1');
+      }
     }
     expect(tracked().style.getPropertyValue('--sp')).toBe('1');
     expect(scene().classList.contains('is-done')).toBe(true);
