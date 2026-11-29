@@ -52,7 +52,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: W1, W1a, motion tokens block
   - Done when: `:root` motion tokens (`--dur-gallery: 600ms` etc., reusing `--ease-out` from main.css); stage `perspective`, section `overflow: clip`; slide transform from `--o/--a/--z/--s`; `.no-js` scroll-snap strip; only `transform`/`opacity` transitioned; CSS test asserts the tokens and that no layout property appears in any `transition`.
 
-- [ ] 2.2 gallery.css: controls, narrow-screen buttons, lightbox, motion rows, reduced motion
+- [x] 2.2 gallery.css: controls, narrow-screen buttons, lightbox, motion rows, reduced motion
   - Scenarios: gallery.nav.narrow-buttons, gallery.a11y.targets, gallery.reduced, ui.gallery.motion.m1, ui.gallery.motion.m2, ui.gallery.motion.m3, ui.gallery.motion.m5-m6, ui.gallery.motion.m7
   - Files: src/frontend/styles/gallery.css, tests/unit/gallery-css-motion.test.ts
   - Test: `npx vitest run tests/unit/gallery-css.test.ts tests/unit/gallery-css-motion.test.ts`
