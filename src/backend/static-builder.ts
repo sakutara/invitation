@@ -93,10 +93,12 @@ export function buildGuestsMapSync(guests: WeddingData['guests']): GuestsMap {
 export class StaticBuilder {
   readonly distDir: string;
   readonly mediaDir: string;
+  readonly stylesDir: string;
 
-  constructor(opts: { distDir: string; mediaDir: string }) {
+  constructor(opts: { distDir: string; mediaDir: string; stylesDir?: string }) {
     this.distDir = opts.distDir;
     this.mediaDir = opts.mediaDir;
+    this.stylesDir = opts.stylesDir ?? join(FRONTEND, 'styles');
   }
 
   async build(data: WeddingData): Promise<BuildReport> {
@@ -122,8 +124,11 @@ export class StaticBuilder {
       'assets/data/wedding.ics': buildIcs(data.config),
     };
 
-    const css = join(FRONTEND, 'styles/main.css');
-    if (existsSync(css)) files['assets/css/main.css'] = await readFile(css, 'utf8');
+    if (existsSync(this.stylesDir)) {
+      for (const e of await readdir(this.stylesDir, { withFileTypes: true })) {
+        if (e.isFile() && e.name.endsWith('.css')) files[`assets/css/${e.name}`] = await readFile(join(this.stylesDir, e.name), 'utf8');
+      }
+    }
     for (const [name, code] of await bundleScripts()) files[`assets/js/${name}`] = code;
 
     const imgDir = join(FRONTEND, 'images');
