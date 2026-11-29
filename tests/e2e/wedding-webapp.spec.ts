@@ -41,7 +41,7 @@ test.describe('Announcement page (index.html)', () => {
     await expect(page.locator('#gallery img').first()).toHaveJSProperty('complete', true);
     // Back up: on desktop the later sheets are stacked over the hero once you have scrolled past it.
     await page.evaluate(() => window.scrollTo(0, 0));
-    const cta = page.locator('a[data-cta="rsvp"]');
+    const cta = page.locator('a[data-cta="rsvp-bottom"]');
     await expect(cta).toHaveCSS('background-color', 'rgb(122, 28, 36)');
     await cta.click();
     await expect(page).toHaveURL(/\/dang-ky\/$/);
@@ -49,13 +49,13 @@ test.describe('Announcement page (index.html)', () => {
 
   test('parallax layers translate with scroll via translate3d', async ({ page }) => {
     await page.goto('index.html');
-    const layer = page.locator('#story [data-parallax-speed="-0.15"]').first();
-    // #story sits below the tall envelope scene: scroll relative to it.
+    // The story background layer (speed 0.25) lives in #story, below the tall envelope scene.
+    const layer = page.locator('#story .story-section__bg');
     const top = await page.locator('#story').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    await page.evaluate((y) => window.scrollTo(0, y), top - 600);
+    await page.evaluate((y) => window.scrollTo(0, y), top);
     await page.waitForTimeout(150);
     const before = await layer.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--parallax-y'));
-    await page.evaluate((y) => window.scrollTo(0, y), top + 100);
+    await page.evaluate((y) => window.scrollTo(0, y), top + 300);
     await page.waitForTimeout(150);
     const after = await layer.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--parallax-y'));
     expect(before).toMatch(/px$/);
