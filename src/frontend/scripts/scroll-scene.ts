@@ -1,7 +1,8 @@
 /**
  * Scroll-linked progress for the envelope pages:
  * - [data-scroll-scene]: a tall section with a sticky stage. Its progress (0 at the top, 1 when the stage
- *   un-sticks) is split into overlapping phases, each written as a CSS variable (--cover, --flap, --rise, …).
+ *   un-sticks) is split into overlapping phases, each written as a CSS variable (--cover, --flap, --rise, …) on the
+ *   elements that consume it (PHASE_CONSUMERS); the scene root gets --scene and the is-open/is-done classes.
  * - [data-scroll-progress]: any element; --sp goes 0 -> 1 while its top travels from the viewport bottom
  *   up by `data-scroll-span` viewport heights (default 0.7). Drives entrances, the calendar heart, etc.
  * Every value is a pure function of the scroll position, written in the same frame (no easing, no lag).
@@ -21,6 +22,24 @@ export const ENVELOPE_PHASES: Record<string, [number, number]> = {
   rise: [0.2, 0.38], // both sheets slide straight up, still lying sideways, until fully out of the envelope (which sinks)
   fan: [0.36, 0.54], // they turn upright and spread apart
   read: [0.52, 0.72], // they come forward to be read; 0.72..1 holds the final state
+};
+
+/**
+ * Which elements inside a scene consume which phase variables (selector -> phases). Each listed element gets only
+ * the phases it reads itself; a child of a listed element that holds the same variable inherits it (for example
+ * `.env-sheet` reads --stage from the `.scene` that holds it, and `.vinyl__waves` reads --fan from `.vinyl`).
+ * The scene root itself never gets phase variables. Keep in sync with the consumers in main.css.
+ */
+const MOVING = ['rise', 'fan', 'read'] as const;
+export const PHASE_CONSUMERS: Record<string, readonly string[]> = {
+  '.scene': ['stage'],
+  '.envelope-cover': ['cover'],
+  '.envelope__flap': ['flap'],
+  '.env-part': MOVING,
+  '.env-sheet': MOVING,
+  '.vinyl': MOVING,
+  '.scene__floral': ['fan'],
+  '.scene__blossom': ['read'],
 };
 
 /** Progress of a sticky scene: 0 when its top reaches the viewport top, 1 when its bottom reaches the viewport bottom. */
@@ -51,6 +70,15 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
   let frame = 0;
   /** Last value written per element; CSS variables are written only when the value changes. */
   const written = new Map<HTMLElement, string>();
+  /** Phase variables are written on the consumers (see PHASE_CONSUMERS), with the same change-only rule. */
+  const writtenPhases = new Map<HTMLElement, string>();
+  interface PhaseTarget { el: HTMLElement; names: readonly string[] }
+  /** Consumer elements per scene, found once: the DOM inside a scene does not change while scrolling. */
+  const sceneTargets: PhaseTarget[][] = scenes.map((scene) =>
+    Object.entries(PHASE_CONSUMERS).flatMap(([sel, names]) =>
+      Array.from(scene.querySelectorAll<HTMLElement>(sel), (el) => ({ el, names })),
+    ),
+  );
 
   /** Cached page-space geometry (document coordinates), written only by measure(). */
   interface Geo { el: HTMLElement; pageTop: number; height: number; span: number }
@@ -76,16 +104,25 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
     }));
   };
 
-  const writeScene = (scene: HTMLElement, p: number) => {
+  /** Scene root: --scene and the open/done classes only. */
+  const writeScene = (scene: HTMLElement, p: number, v: Record<string, number>) => {
     const key = String(round(p));
     if (written.get(scene) === key) return;
     written.set(scene, key);
     scene.style.setProperty('--scene', key);
-    const v = phaseValues(p);
-    for (const [k, x] of Object.entries(v)) scene.style.setProperty(`--${k}`, String(round(x)));
     // The flap passes behind the sheets once it is edge-on (invisible switch).
     scene.classList.toggle('is-open', v.flap > 0.5);
     scene.classList.toggle('is-done', p >= 0.999);
+  };
+
+  /** Phase variables, each written only on the elements that consume it. */
+  const writePhases = (targets: PhaseTarget[], v: Record<string, number>) => {
+    for (const { el, names } of targets) {
+      const key = names.map((n) => String(round(v[n]))).join(' ');
+      if (writtenPhases.get(el) === key) continue;
+      writtenPhases.set(el, key);
+      for (const n of names) el.style.setProperty(`--${n}`, String(round(v[n])));
+    }
   };
 
   /** One frame: compute every value from cached geometry and scrollY, then write. No layout reads. */
@@ -99,7 +136,11 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
       if (top + g.height < -vh || top > vh * 2) return null;
       return reduced ? 1 : entryProgress(top, vh, g.span);
     });
-    sceneGeo.forEach((g, i) => writeScene(g.el, sceneValues[i]));
+    sceneGeo.forEach((g, i) => {
+      const v = phaseValues(sceneValues[i]);
+      writeScene(g.el, sceneValues[i], v);
+      writePhases(sceneTargets[i] ?? [], v);
+    });
     trackedGeo.forEach((g, i) => {
       const v = trackedValues[i];
       if (v === null) return;
