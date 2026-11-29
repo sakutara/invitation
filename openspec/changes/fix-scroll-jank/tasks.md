@@ -24,7 +24,7 @@
   - UI: —
   - Done when: page-top/height of each scene and tracked element measured in `measure()` on init, `resize`, `load`, ResizeObserver on `document.body`; the scroll frame uses `scrollY` only. RED test: spy `getBoundingClientRect` = 0 calls during a scroll frame (measure only on init/resize). `scrollSceneTo` unchanged behaviour.
 
-- [ ] 2.3 Write variables on the moving elements, not the scene root
+- [x] 2.3 Write variables on the moving elements, not the scene root
   - Scenarios: scroll.noforcedlayout
   - Files: src/frontend/scripts/scroll-scene.ts, src/frontend/styles/main.css, tests/unit/scroll-scene.test.ts, tests/unit/envelope-invite.test.ts
   - Test: `npx vitest run tests/unit/scroll-scene.test.ts tests/unit/envelope-invite.test.ts`
