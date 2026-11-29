@@ -32,7 +32,7 @@
   - UI: existing envelope rows only (no visual change)
   - Done when: each phase variable (`--cover --stage --flap --rise --fan --read`) is set only on the elements whose CSS consumes it (list from main.css lines ~339-519 and `.vinyl`/`.scene__*`), not on `[data-scroll-scene]`; `is-open`/`is-done` classes unchanged. Test asserts the scene root has no phase inline vars and each consumer has its own. Screenshots at 390x844 and 1920x1080 identical in the final state (e2e task 3.1).
 
-- [ ] 2.4 CSS scroll-driven path for `--sp` entrances (`.rise` etc., opacity/transform only)
+- [x] 2.4 CSS scroll-driven path for `--sp` entrances (`.rise` etc., opacity/transform only)
   - Scenarios: scroll.lag.zero, scroll.reduced
   - Files: src/frontend/styles/main.css, src/frontend/scripts/scroll-scene.ts, tests/unit/scroll-scene.test.ts
   - Test: `npx vitest run tests/unit/scroll-scene.test.ts`
