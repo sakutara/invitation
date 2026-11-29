@@ -16,7 +16,7 @@
   - UI: —
   - Done when: `follow`, `shown`, dt/`last` and the "keep rAF while moving" loop are gone; one rAF per scroll event writes progress = f(scrollY). RED test (jsdom, stubbed rects): after a scroll + one frame `--scene`/`--sp` equal the pure functions; a second frame writes nothing; reduced motion gives 1.
 
-- [ ] 2.2 Cache geometry, compute from scrollY, reads before writes
+- [x] 2.2 Cache geometry, compute from scrollY, reads before writes
   - Scenarios: scroll.noforcedlayout
   - Files: src/frontend/scripts/scroll-scene.ts, tests/unit/scroll-scene.test.ts
   - Test: `npx vitest run tests/unit/scroll-scene.test.ts`
