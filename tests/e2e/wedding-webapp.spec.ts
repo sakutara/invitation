@@ -245,3 +245,125 @@ test.describe('Friendly URLs', () => {
     expect(broken).toEqual([]);
   });
 });
+
+// Scroll-linked scene regression (change fix-scroll-jank, task 3.1).
+// Every test installs the same init script: it wraps Element.prototype.getBoundingClientRect and counts only calls
+// whose target IS a scroll element ([data-scroll-scene] / [data-scroll-progress]), the elements scroll-scene.ts
+// measures. Stack traces cannot isolate the scene here: the minified index bundle also holds parallax.ts, which
+// reads [data-parallax-speed] layers; those calls are not counted (by design). Test-side geometry reads go through
+// the saved original, so they never count.
+async function installSceneHelpers(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as any;
+    const original = Element.prototype.getBoundingClientRect;
+    w.__gbcrOriginal = original;
+    w.__gbcrCount = 0;
+    w.__gbcrStacks = [];
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.matches('[data-scroll-scene],[data-scroll-progress]')) {
+        w.__gbcrCount++;
+        w.__gbcrStacks.push(String(new Error().stack).split('\n').slice(2, 5).join(' | '));
+      }
+      return original.call(this);
+    };
+    // Page-side geometry: the scene's page top/height, travel, and the spec formula for progress at a scrollY.
+    w.__sceneMath = () => {
+      const scene = document.querySelector<HTMLElement>('[data-scroll-scene]')!;
+      const r = original.call(scene) as DOMRect;
+      const pageTop = r.top + window.scrollY;
+      const travel = r.height - window.innerHeight;
+      const progressAt = (y: number) => {
+        const top = pageTop - y;
+        if (travel <= 0) return top <= 0 ? 1 : 0;
+        return Math.min(1, Math.max(0, -top / travel));
+      };
+      return { pageTop, height: r.height, travel, progressAt };
+    };
+  });
+}
+
+test.describe('Scroll-linked scene regression (fix-scroll-jank)', () => {
+  test('scroll.noforcedlayout: the scene and tracked frames read no layout while scrolling through the envelope', async ({ page }) => {
+    await installSceneHelpers(page);
+    await page.goto('index.html');
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    await page.evaluate(() => { (window as any).__gbcrCount = 0; (window as any).__gbcrStacks = []; });
+    const steps = await page.evaluate(async () => {
+      const m = (window as any).__sceneMath();
+      const n = 10;
+      for (let i = 1; i <= n; i++) {
+        window.scrollTo({ top: Math.round(m.pageTop + (m.travel * i) / n), behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+      }
+      return n;
+    });
+    const { count, stacks } = await page.evaluate(() => ({ count: (window as any).__gbcrCount as number, stacks: (window as any).__gbcrStacks as string[] }));
+    expect(steps).toBe(10);
+    expect(count, `layout reads from scroll frames: ${stacks.join('\n')}`).toBe(0);
+  });
+
+  test('scroll.noforcedlayout: no horizontal overflow after the scroll steps', async ({ page }) => {
+    await installSceneHelpers(page);
+    await page.goto('index.html');
+    await page.evaluate(async () => {
+      const m = (window as any).__sceneMath();
+      for (let i = 1; i <= 10; i++) {
+        window.scrollTo({ top: Math.round(m.pageTop + (m.travel * i) / 10), behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+      }
+    });
+    await noHorizontalOverflow(page);
+  });
+
+  test('scroll.lag.zero: --scene equals the progress of scrollY one frame after scrollTo and does not move for 400 ms', async ({ page }) => {
+    await installSceneHelpers(page);
+    await page.goto('index.html');
+    const result = await page.evaluate(async () => {
+      const w = window as any;
+      const m = w.__sceneMath();
+      window.scrollTo({ top: Math.round(m.pageTop + m.travel * 0.37), behavior: 'instant' });
+      // The scene frame is scheduled by the scroll event, so it runs after this frame's rAF callbacks; the next frame
+      // is the first one painted at the new scroll position.
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const y = window.scrollY;
+      const read = () => parseFloat(getComputedStyle(document.querySelector('[data-scroll-scene] .scene')!).getPropertyValue('--scene'));
+      const expected = w.__sceneMath().progressAt(y);
+      const first = read();
+      const samples: number[] = [];
+      const start = performance.now();
+      while (performance.now() - start < 400) {
+        await new Promise(requestAnimationFrame);
+        samples.push(read());
+      }
+      return { y, expected, first, samples };
+    });
+    expect(Math.abs(result.first - result.expected), `--scene ${result.first} vs progress ${result.expected} at scrollY ${result.y}`).toBeLessThanOrEqual(0.002);
+    expect(result.samples.length).toBeGreaterThan(5);
+    for (const s of result.samples) expect(Math.abs(s - result.expected)).toBeLessThanOrEqual(0.002);
+  });
+
+  test('scroll.reduced: reduced motion pins --scene and a tracked --sp to 1', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await installSceneHelpers(page);
+    await page.goto('index.html');
+    const result = await page.evaluate(async () => {
+      const w = window as any;
+      const m = w.__sceneMath();
+      // mid-scene: an unpinned run would read 0.5 here
+      window.scrollTo({ top: Math.round(m.pageTop + m.travel * 0.5), behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      const scene = parseFloat(getComputedStyle(document.querySelector('[data-scroll-scene] .scene')!).getPropertyValue('--scene'));
+      // a tracked element (#story) in view
+      const story = document.querySelector<HTMLElement>('#story')!;
+      const storyTop = original(story).top + window.scrollY;
+      window.scrollTo({ top: Math.round(storyTop - window.innerHeight * 0.5), behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      const sp = parseFloat(getComputedStyle(story).getPropertyValue('--sp'));
+      function original(el: Element) { return w.__gbcrOriginal.call(el) as DOMRect; }
+      return { scene, sp };
+    });
+    expect(result.scene).toBe(1);
+    expect(result.sp).toBe(1);
+  });
+});
