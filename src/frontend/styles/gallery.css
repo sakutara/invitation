@@ -336,6 +336,16 @@
   object-fit: contain;
 }
 
+/* The <img> inside the <picture> takes the same size limits as its box (the picture is the .gallery__lb-img). */
+.gallery__lb-img img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: inherit;
+  max-height: inherit;
+  object-fit: contain;
+}
+
 .gallery__lb-caption {
   font: italic 500 1.05rem var(--font-display);
   text-align: center;

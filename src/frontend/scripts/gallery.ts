@@ -23,8 +23,21 @@ export function dragValue(dx: number): string {
 }
 
 export interface GalleryHooks {
-  /** Called on a tap on the centre photo; task 3.4 opens the lightbox here. */
+  /** Called after a tap on the centre photo (the lightbox is already opened by initGallery). */
   onOpenRequest?: (index: number) => void;
+}
+
+/** Lightbox motion tokens as the browser resolves them (gallery.css `.gallery__lightbox`). */
+interface LbTokens {
+  inMs: number;
+  inEase: string;
+  inScale: number;
+  outMs: number;
+  outEase: string;
+  outScale: number;
+  stepPx: number;
+  stepMs: number;
+  stepEase: string;
 }
 
 /** Wrap any integer into [0, n). */
@@ -302,7 +315,7 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
       return;
     }
     if (idx < 0) return;
-    if (slideOffset(idx, current, n) === 0) hooks.onOpenRequest?.(idx);
+    if (slideOffset(idx, current, n) === 0) requestOpen(idx);
     else goTo(idx, 'button');
   };
 
@@ -349,6 +362,260 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
     refresh();
   };
 
+  /* Lightbox (task 3.4, ui.md W2, M5-M7). Opened by a link click (Enter included) or a centre tap.
+     Without showModal the link is left alone, so it navigates to the image. Motion is Web Animations
+     reading the --lb-* tokens, so a reduced-motion token change needs no JS change. */
+  const dialog = section.querySelector<HTMLDialogElement>('dialog.gallery__lightbox');
+  const lbFigure = dialog?.querySelector<HTMLElement>('.gallery__lb-figure') ?? null;
+  const lbSource = dialog?.querySelector<HTMLSourceElement>('.gallery__lb-img source') ?? null;
+  const lbImg = dialog?.querySelector<HTMLImageElement>('.gallery__lb-img img') ?? null;
+  const lbCaption = dialog?.querySelector<HTMLElement>('.gallery__lb-caption') ?? null;
+  const lbCount = dialog?.querySelector<HTMLElement>('.gallery__lb-count') ?? null;
+  const lbClose = dialog?.querySelector<HTMLElement>('.gallery__lb-close') ?? null;
+  const htmlEl = section.ownerDocument.documentElement;
+  let closing = false;
+  let closeId = 0;
+  let openAnims: Animation[] = [];
+  let closeAnims: Animation[] = [];
+  let stepAnim: Animation | undefined;
+  let lbStart: { x: number; y: number } | undefined;
+  let lbMoved = false;
+
+  const canModal = (): boolean => !!dialog && typeof dialog.showModal === 'function';
+
+  function readTokens(el: Element): LbTokens {
+    const cs = section.ownerDocument.defaultView?.getComputedStyle(el);
+    const raw = (name: string): string => cs?.getPropertyValue(name).trim() ?? '';
+    const ms = (name: string): number => {
+      const v = raw(name);
+      if (v.endsWith('ms')) return parseFloat(v);
+      if (v.endsWith('s')) return parseFloat(v) * 1000;
+      return 0;
+    };
+    const num = (name: string): number => parseFloat(raw(name)) || 0;
+    return {
+      inMs: ms('--lb-in-dur'),
+      inEase: raw('--lb-in-ease'),
+      inScale: num('--lb-in-scale'),
+      outMs: ms('--lb-out-dur'),
+      outEase: raw('--lb-out-ease'),
+      outScale: num('--lb-out-scale'),
+      stepPx: num('--lb-step-dist'),
+      stepMs: ms('--lb-step-dur'),
+      stepEase: raw('--lb-step-ease'),
+    };
+  }
+
+  function animateEl(
+    target: Element | null,
+    frames: Keyframe[],
+    ms: number,
+    easing: string,
+    pseudo?: '::backdrop',
+  ): Animation | undefined {
+    if (!target || typeof target.animate !== 'function') return undefined;
+    const opts: KeyframeAnimationOptions = { duration: ms, easing: easing || 'linear', fill: 'backwards' };
+    if (pseudo) opts.pseudoElement = pseudo;
+    try {
+      return target.animate(frames, opts);
+    } catch {
+      return undefined; // a browser without this pseudo-element target still opens the dialog
+    }
+  }
+
+  /** Fills the lightbox image from the slide's own srcsets (sizes 100vw), counter and caption. */
+  function fillLightbox(idx: number): void {
+    const slide = slides[idx];
+    const slideImg = slide?.querySelector<HTMLImageElement>('.gallery__print img');
+    const slideSource = slide?.querySelector<HTMLSourceElement>('.gallery__print source');
+    if (lbSource && slideSource) {
+      lbSource.setAttribute('srcset', slideSource.getAttribute('srcset') ?? '');
+      lbSource.setAttribute('sizes', '100vw');
+    }
+    if (lbImg && slideImg) {
+      lbImg.setAttribute('src', slideImg.getAttribute('src') ?? '');
+      lbImg.setAttribute('srcset', slideImg.getAttribute('srcset') ?? '');
+      lbImg.setAttribute('sizes', '100vw');
+      lbImg.alt = slideImg.alt;
+    }
+    if (lbCaption) lbCaption.textContent = captions[idx] ?? '';
+    if (lbCount) lbCount.textContent = `${idx + 1} / ${n}`;
+  }
+
+  /** M5: backdrop and figure in. */
+  function playIn(): void {
+    if (!dialog) return;
+    const t = readTokens(dialog);
+    openAnims = [
+      animateEl(dialog, [{ opacity: 0 }, { opacity: 1 }], t.inMs, t.inEase, '::backdrop'),
+      animateEl(
+        lbFigure,
+        [{ opacity: 0, transform: `scale(${t.inScale})` }, { opacity: 1, transform: 'scale(1)' }],
+        t.inMs,
+        t.inEase,
+      ),
+    ].filter((a): a is Animation => a !== undefined);
+  }
+
+  /** M6: backdrop and figure out. */
+  function playOut(): Animation[] {
+    if (!dialog) return [];
+    const t = readTokens(dialog);
+    return [
+      animateEl(dialog, [{ opacity: 1 }, { opacity: 0 }], t.outMs, t.outEase, '::backdrop'),
+      animateEl(
+        lbFigure,
+        [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${t.outScale})` }],
+        t.outMs,
+        t.outEase,
+      ),
+    ].filter((a): a is Animation => a !== undefined);
+  }
+
+  function unlock(): void {
+    htmlEl.classList.remove('gallery-lock');
+    setLightboxOpen(false);
+  }
+
+  function finishClose(): void {
+    if (!closing || !dialog) return;
+    closing = false;
+    closeAnims = [];
+    dialog.close();
+    unlock();
+    links[current]?.focus();
+  }
+
+  /** M6 close: a running open motion is reversed from where it is; otherwise the close motion plays. */
+  function closeDialog(): void {
+    if (!dialog || !dialog.hasAttribute('open') || closing) return;
+    closing = true;
+    const id = ++closeId;
+    const live = openAnims.filter((a) => a.playState === 'running');
+    openAnims = [];
+    if (live.length) {
+      live.forEach((a) => a.reverse());
+      closeAnims = live;
+    } else {
+      closeAnims = playOut();
+    }
+    if (closeAnims.length === 0) {
+      finishClose();
+      return;
+    }
+    void Promise.all(closeAnims.map((a) => a.finished.catch(() => undefined))).then(() => {
+      if (id === closeId) finishClose();
+    });
+  }
+
+  /** Opening again during the close motion reverses it back to the open state. */
+  function reopen(): void {
+    closing = false;
+    closeId++;
+    closeAnims.forEach((a) => a.reverse());
+    openAnims = closeAnims;
+    closeAnims = [];
+  }
+
+  /** Opens the lightbox on photo idx. Returns false when the browser has no modal dialog. */
+  function openAt(idx: number): boolean {
+    if (!dialog || !canModal()) return false;
+    if (dialog.hasAttribute('open')) {
+      if (closing) reopen();
+      return true;
+    }
+    if (idx !== current) goTo(idx, 'button');
+    fillLightbox(current);
+    dialog.showModal();
+    htmlEl.classList.add('gallery-lock');
+    setLightboxOpen(true);
+    lbClose?.focus();
+    playIn();
+    return true;
+  }
+
+  /** M7: moves the carousel and the lightbox one photo; the image enters from the direction of travel. */
+  function stepLightbox(dir: 1 | -1): void {
+    if (!dialog || !dialog.hasAttribute('open') || closing || n < 2) return;
+    goTo(current + dir, 'button');
+    dialog.setAttribute('data-dir', String(dir));
+    fillLightbox(current);
+    const t = readTokens(dialog);
+    stepAnim?.cancel();
+    stepAnim = animateEl(
+      lbImg,
+      [
+        { opacity: 0, transform: `translateX(${dir * t.stepPx}px)` },
+        { opacity: 1, transform: 'translateX(0px)' },
+      ],
+      t.stepMs,
+      t.stepEase,
+    );
+  }
+
+  /** A link opens the lightbox on its photo; modified clicks and no-dialog browsers keep the link. */
+  const onLinkClick = (e: MouseEvent, idx: number): void => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!canModal()) return;
+    e.preventDefault();
+    openAt(idx);
+  };
+  const linkHandlers = links.map((_, i) => (e: MouseEvent) => onLinkClick(e, i));
+
+  /** Centre tap (from the pointer release). Without a dialog the link navigates to the image. */
+  function requestOpen(idx: number): void {
+    if (!openAt(idx)) {
+      const href = links[idx]?.getAttribute('href');
+      if (href) w?.location?.assign(href);
+    }
+    hooks.onOpenRequest?.(idx);
+  }
+
+  const onLbCancel = (e: Event): void => {
+    e.preventDefault(); // Esc: play the close motion first, then close()
+    closeDialog();
+  };
+  const onLbNativeClose = (): void => {
+    if (dialog && !dialog.hasAttribute('open')) unlock();
+  };
+  const onLbKey = (e: KeyboardEvent): void => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepLightbox(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepLightbox(1);
+    }
+  };
+  const onLbDown = (e: PointerEvent): void => {
+    lbMoved = false;
+    lbStart = { x: e.clientX, y: e.clientY };
+  };
+  const onLbUp = (e: PointerEvent): void => {
+    if (!lbStart) return;
+    const dx = e.clientX - lbStart.x;
+    const dy = e.clientY - lbStart.y;
+    lbStart = undefined;
+    if (Math.abs(dx) > TAP_MAX_PX || Math.abs(dy) > TAP_MAX_PX) lbMoved = true;
+    const intent = swipeIntent(dx, dy);
+    if (intent !== 0) stepLightbox(intent);
+  };
+  const onLbPointerCancel = (): void => {
+    lbStart = undefined;
+  };
+  /** Close button, prev/next, and a backdrop click; the click that ends a swipe is ignored. */
+  const onLbClick = (e: MouseEvent): void => {
+    if (lbMoved) {
+      lbMoved = false;
+      return;
+    }
+    const t = e.target as Element | null;
+    if (t?.closest('.gallery__lb-close')) closeDialog();
+    else if (t?.closest('.gallery__lb-prev')) stepLightbox(-1);
+    else if (t?.closest('.gallery__lb-next')) stepLightbox(1);
+    else if (t === dialog) closeDialog();
+  };
+
   if (n > 1 && controls) controls.removeAttribute('hidden');
   section.setAttribute('data-js', '');
   render();
@@ -374,6 +641,16 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
   refresh();
 
   section.addEventListener('keydown', onKey);
+  links.forEach((link, i) => link?.addEventListener('click', linkHandlers[i]));
+  if (dialog) {
+    dialog.addEventListener('cancel', onLbCancel);
+    dialog.addEventListener('close', onLbNativeClose);
+    dialog.addEventListener('keydown', onLbKey);
+    dialog.addEventListener('click', onLbClick);
+    dialog.addEventListener('pointerdown', onLbDown);
+    dialog.addEventListener('pointerup', onLbUp);
+    dialog.addEventListener('pointercancel', onLbPointerCancel);
+  }
   prevBtn?.addEventListener('click', onPrev);
   nextBtn?.addEventListener('click', onNext);
   mql?.addEventListener('change', onMql);
@@ -394,6 +671,24 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
 
   const cleanup = (): void => {
     section.removeEventListener('keydown', onKey);
+    links.forEach((link, i) => link?.removeEventListener('click', linkHandlers[i]));
+    if (dialog) {
+      dialog.removeEventListener('cancel', onLbCancel);
+      dialog.removeEventListener('close', onLbNativeClose);
+      dialog.removeEventListener('keydown', onLbKey);
+      dialog.removeEventListener('click', onLbClick);
+      dialog.removeEventListener('pointerdown', onLbDown);
+      dialog.removeEventListener('pointerup', onLbUp);
+      dialog.removeEventListener('pointercancel', onLbPointerCancel);
+    }
+    closing = false;
+    closeId++;
+    [...openAnims, ...closeAnims].forEach((a) => a.cancel());
+    openAnims = [];
+    closeAnims = [];
+    stepAnim?.cancel();
+    if (dialog?.hasAttribute('open')) dialog.close();
+    htmlEl.classList.remove('gallery-lock');
     prevBtn?.removeEventListener('click', onPrev);
     nextBtn?.removeEventListener('click', onNext);
     mql?.removeEventListener('change', onMql);
