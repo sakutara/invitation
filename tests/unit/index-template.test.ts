@@ -125,7 +125,8 @@ describe('index.html (Announcement page)', () => {
     );
     const img = first.querySelector('img')!;
     expect(img.getAttribute('srcset')).toContain('assets/images/a/a-fhd.jpg 1920w');
-    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('loading')).toBeNull(); // centre (first) slide loads eagerly
+    expect(items[1].querySelector('img')!.getAttribute('loading')).toBe('lazy');
     expect(img.getAttribute('alt')).toBe('Ảnh a');
     expect(img.getAttribute('width')).toBe('640');
     expect(first.querySelector('figcaption')!.textContent).toBe('Ảnh a');
@@ -133,10 +134,10 @@ describe('index.html (Announcement page)', () => {
 
   it('gives each gallery figure the aspect ratio of its stored variant so the crop is shown as framed', () => {
     const doc = render([photo('land'), photo('port', 'gallery', true)]);
-    const [land, port] = [...doc.querySelectorAll<HTMLElement>('#gallery .gallery__item')];
+    const [land, port] = [...doc.querySelectorAll<HTMLElement>('#gallery .gallery__print')];
     expect(land.getAttribute('style')).toMatch(/^aspect-ratio: 640 \/ 427;/);
     expect(port.getAttribute('style')).toMatch(/^aspect-ratio: 640 \/ 960;/);
-    expect(port.classList.contains('gallery__item--portrait')).toBe(true);
+    expect(doc.querySelectorAll('#gallery .gallery__item')[1].classList.contains('gallery__item--portrait')).toBe(true);
   });
 
   it('shows an empty state when there are no gallery photos', () => {
