@@ -10,7 +10,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
 
 ## 1. Build and markup foundation
 
-- [ ] 1.1 Builder copies every stylesheet
+- [x] 1.1 Builder copies every stylesheet
   - Scenarios: gallery.layout.render
   - Files: src/backend/static-builder.ts, tests/integration/static-builder-css.test.ts
   - Test: `npx vitest run tests/integration/static-builder-css.test.ts`
