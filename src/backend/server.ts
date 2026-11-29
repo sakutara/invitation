@@ -425,7 +425,12 @@ export function createServer(opts: ServerOptions): http.Server {
   });
 }
 
-/** CLI entry: `npm run dev` -> local CMS on http://127.0.0.1:4321 with auto-build into ./dist */
+/** Build output dir: WEDDING_DIST if set and non-empty, else <root>/docs (publishing.dev.default-dist). Pure. */
+export function resolveDistDir(env: Record<string, string | undefined>, root: string): string {
+  return env.WEDDING_DIST ? env.WEDDING_DIST : join(root, 'docs');
+}
+
+/** CLI entry: `npm run dev` -> local CMS on http://127.0.0.1:4321 with auto-build into ./docs */
 export async function main() {
   const { createCms } = await import('./cms');
   const { PROJECT_ROOT } = await import('./static-builder');
@@ -435,9 +440,9 @@ export async function main() {
   const { createMusicRoutes } = await import('./music-routes');
   const cms = await createCms({
     dbPath: process.env.WEDDING_DB ?? join(PROJECT_ROOT, 'data/wedding.db'),
-    distDir: process.env.WEDDING_DIST ?? join(PROJECT_ROOT, 'dist'),
+    distDir: resolveDistDir(process.env, PROJECT_ROOT),
     mediaDir: process.env.WEDDING_MEDIA ?? join(PROJECT_ROOT, 'data/media'),
-    onBuild: (r) => console.log(`[build] dist/ rebuilt in ${r.durationMs.toFixed(0)}ms`),
+    onBuild: (r) => console.log(`[build] docs/ rebuilt in ${r.durationMs.toFixed(0)}ms`),
     onBuildError: (e) => console.error('[build] failed', e),
   });
   const port = Number(process.env.PORT ?? 4321);
