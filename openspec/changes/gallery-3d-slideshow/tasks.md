@@ -104,7 +104,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
 
 ## 4. End-to-end (single spec file, serial)
 
-- [ ] 4.1 Update existing gallery e2e and add layout/nav/a11y scenarios
+- [x] 4.1 Update existing gallery e2e and add layout/nav/a11y scenarios
   - Scenarios: gallery.layout.render, gallery.layout.coverflow, gallery.layout.nojs, gallery.nav.buttons, gallery.nav.keys, gallery.nav.swipe, gallery.nav.tap-neighbour, gallery.nav.narrow-buttons, gallery.a11y.roving, gallery.a11y.live, gallery.a11y.targets
   - Files: tests/e2e/wedding-webapp.spec.ts
   - Test: `npm run test:e2e -- --grep gallery`
