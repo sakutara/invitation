@@ -244,6 +244,11 @@
       opacity var(--dur-slow) var(--ease-out);
     transition-delay: calc(min(var(--a), 2) * var(--stagger));
   }
+
+  /* A drag inside the entrance window still follows the pointer with no transition (ui.md M3). */
+  .gallery[data-entering] .gallery__stage[data-dragging] .gallery__item {
+    transition: none;
+  }
 }
 
 /* No JavaScript (html.no-js, removed by the page script): a horizontal snap strip, links open the image. */
