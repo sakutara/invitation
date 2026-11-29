@@ -86,7 +86,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: M3
   - Done when: pointer events drive `swipeIntent`; tap on neighbour = goTo, tap on centre = open request hook for 3.4; click after swipe swallowed; `--drag` written in one rAF per frame (write only), cleared on release.
 
-- [ ] 3.3 Autoplay with pauses
+- [x] 3.3 Autoplay with pauses
   - Scenarios: gallery.autoplay.advance, gallery.autoplay.pause-interaction, gallery.autoplay.offscreen, gallery.autoplay.no-toggle, gallery.reduced
   - Files: src/frontend/scripts/gallery.ts, tests/unit/gallery-autoplay.test.ts
   - Test: `npx vitest run tests/unit/gallery-autoplay.test.ts tests/unit/gallery-init.test.ts`
