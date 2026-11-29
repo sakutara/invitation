@@ -1,6 +1,6 @@
 # Tasks: fix-scroll-jank (TDD: RED test first, then GREEN)
 
-- [ ] 1.1 Fix the 4 stale e2e tests
+- [x] 1.1 Fix the 4 stale e2e tests
   - Scenarios: — (existing behaviour)
   - Files: tests/e2e/wedding-webapp.spec.ts
   - Test: `npm run test:e2e`
