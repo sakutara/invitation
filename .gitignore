@@ -9,3 +9,6 @@ playwright-report/
 
 # Published site (GitHub Pages serves main:/docs) needs its data JSON
 !docs/assets/data/
+.orchestra/
+.claude/worktrees/
+.autobuild/

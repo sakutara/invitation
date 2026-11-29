@@ -5,8 +5,8 @@ import { PROJECT_ROOT } from '../src/backend/static-builder';
 
 const cms = await createCms({
   dbPath: process.env.WEDDING_DB ?? join(PROJECT_ROOT, 'data/wedding.db'),
-  distDir: process.env.WEDDING_DIST ?? join(PROJECT_ROOT, 'dist'),
+  distDir: process.env.WEDDING_DIST ?? join(PROJECT_ROOT, 'docs'),
   mediaDir: process.env.WEDDING_MEDIA ?? join(PROJECT_ROOT, 'data/media'),
 });
-console.log(`dist/ built in ${cms.lastBuild()!.durationMs.toFixed(0)}ms`);
+console.log(`docs/ built in ${cms.lastBuild()!.durationMs.toFixed(0)}ms`);
 await cms.close();
