@@ -98,11 +98,11 @@ describe('gallery.layout.coverflow: slideOffset', () => {
 
 describe('gallery.layout.coverflow: slideVars', () => {
   it('centre slide: a=0, z=10, shown', () => {
-    expect(slideVars(0, 1)).toEqual({ o: 0, a: 0, z: 10, shown: true });
+    expect(slideVars(0, 1)).toEqual({ o: 0, a: 0, s: 0, z: 10, shown: true });
   });
   it('neighbours at 390px (visible=1) are hidden beyond offset 1', () => {
-    expect(slideVars(-1, 1)).toEqual({ o: -1, a: 1, z: 9, shown: true });
-    expect(slideVars(2, 1)).toEqual({ o: 2, a: 2, z: 8, shown: false });
+    expect(slideVars(-1, 1)).toEqual({ o: -1, a: 1, s: -1, z: 9, shown: true });
+    expect(slideVars(2, 1)).toEqual({ o: 2, a: 2, s: 1, z: 8, shown: false });
   });
   it('at 1920px (visible=2) offsets ±2 are shown, ±3 are not', () => {
     expect(slideVars(-2, 2).shown).toBe(true);

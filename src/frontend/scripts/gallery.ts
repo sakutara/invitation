@@ -54,9 +54,9 @@ export function slideOffset(i: number, current: number, n: number): number {
 export function slideVars(
   offset: number,
   visible: number,
-): { o: number; a: number; z: number; shown: boolean } {
+): { o: number; a: number; s: number; z: number; shown: boolean } {
   const a = Math.abs(offset);
-  return { o: offset, a, z: 10 - a, shown: a <= visible };
+  return { o: offset, a, s: Math.sign(offset) || 0, z: 10 - a, shown: a <= visible };
 }
 
 export function swipeIntent(dx: number, dy: number): -1 | 0 | 1 {
@@ -202,6 +202,7 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
       const seen = slideSeen[i];
       sync(slide, seen, '--o', String(v.o));
       sync(slide, seen, '--a', String(v.a));
+      sync(slide, seen, '--s', String(v.s));
       sync(slide, seen, '--z', String(v.z));
       sync(slide, seen, 'data-shown', String(v.shown));
       sync(slide, seen, 'data-wrap', wrapped ? '' : null);

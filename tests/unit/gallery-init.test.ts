@@ -212,6 +212,9 @@ describe('gallery.layout.render: slide vars and data attributes', () => {
     expect(s[1].style.getPropertyValue('--o')).toBe('1');
     expect(s[1].style.getPropertyValue('--a')).toBe('1');
     expect(s[1].style.getPropertyValue('--z')).toBe('9');
+    expect(s[0].style.getPropertyValue('--s')).toBe('0');
+    expect(s[1].style.getPropertyValue('--s')).toBe('1');
+    expect(s[6].style.getPropertyValue('--s')).toBe('-1');
     expect(s[6].style.getPropertyValue('--o')).toBe('-1');
     expect(s[1].dataset.shown).toBe('true');
     expect(s[2].dataset.shown).toBe('false');
