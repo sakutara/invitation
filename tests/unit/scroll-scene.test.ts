@@ -67,6 +67,8 @@ describe('scroll-scene (no time smoothing)', () => {
     window.dispatchEvent(new Event('scroll'));
   };
   const scene = () => document.getElementById('scene')!;
+  /** `--scene` lives on the .scene stage (a consumer), never on the scene root. */
+  const stage = () => document.querySelector<HTMLElement>('.scene')!;
   const tracked = () => document.getElementById('tracked')!;
 
   it('scroll.noforcedlayout: a scroll frame calls getBoundingClientRect zero times', () => {
@@ -118,8 +120,8 @@ describe('scroll-scene (no time smoothing)', () => {
     init();
     scrollTo(600); // scene top -600, tracked top 400 - 600 = -200
     flush();
-    expect(scene().style.getPropertyValue('--scene')).toBe(round3(sceneProgress(-600, 2000, 800)));
-    expect(parseFloat(scene().style.getPropertyValue('--scene'))).toBe(0.5);
+    expect(stage().style.getPropertyValue('--scene')).toBe(round3(sceneProgress(-600, 2000, 800)));
+    expect(parseFloat(stage().style.getPropertyValue('--scene'))).toBe(0.5);
     expect(tracked().style.getPropertyValue('--sp')).toBe(round3(entryProgress(-200, 800, 0.7)));
   });
 
@@ -148,9 +150,9 @@ describe('scroll-scene (no time smoothing)', () => {
     init();
     scrollTo(300);
     flush();
-    const first = scene().style.getPropertyValue('--scene');
+    const first = stage().style.getPropertyValue('--scene');
     flush();
-    expect(scene().style.getPropertyValue('--scene')).toBe(first);
+    expect(stage().style.getPropertyValue('--scene')).toBe(first);
     expect(first).toBe(round3(sceneProgress(-300, 2000, 800)));
   });
 
@@ -162,8 +164,8 @@ describe('scroll-scene (no time smoothing)', () => {
     init();
     scrollTo(300);
     flush();
-    for (const v of PHASE_NAMES) expect(scene().style.getPropertyValue(`--${v}`), `root --${v}`).toBe('');
-    const want = phaseValues(sceneProgress(-300, 2000, 800));
+    for (const v of [...PHASE_NAMES, 'scene']) expect(scene().style.getPropertyValue(`--${v}`), `root --${v}`).toBe('');
+    const want: Record<string, number> = { ...phaseValues(sceneProgress(-300, 2000, 800)), scene: sceneProgress(-300, 2000, 800) };
     for (const [sel, names] of Object.entries(PHASE_CONSUMERS)) {
       const els = Array.from(scene().querySelectorAll<HTMLElement>(sel));
       expect(els.length, sel).toBeGreaterThan(0);
@@ -174,7 +176,7 @@ describe('scroll-scene (no time smoothing)', () => {
   });
 
   it('scroll.noforcedlayout: the mapping lists only real phase variables and consumers are not the scene root', () => {
-    for (const names of Object.values(PHASE_CONSUMERS)) for (const n of names) expect(PHASE_NAMES).toContain(n);
+    for (const names of Object.values(PHASE_CONSUMERS)) for (const n of names) expect([...PHASE_NAMES, 'scene']).toContain(n);
     expect(Object.keys(PHASE_CONSUMERS)).not.toContain('[data-scroll-scene]');
   });
 
@@ -183,7 +185,7 @@ describe('scroll-scene (no time smoothing)', () => {
     init();
     scrollTo(600);
     flush();
-    expect(scene().style.getPropertyValue('--scene')).toBe('1');
+    expect(stage().style.getPropertyValue('--scene')).toBe('1');
     for (const [sel, names] of Object.entries(PHASE_CONSUMERS)) {
       for (const el of Array.from(scene().querySelectorAll<HTMLElement>(sel))) {
         for (const n of names) expect(el.style.getPropertyValue(`--${n}`), `${sel} --${n}`).toBe('1');

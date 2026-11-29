@@ -2,7 +2,7 @@
  * Scroll-linked progress for the envelope pages:
  * - [data-scroll-scene]: a tall section with a sticky stage. Its progress (0 at the top, 1 when the stage
  *   un-sticks) is split into overlapping phases, each written as a CSS variable (--cover, --flap, --rise, …) on the
- *   elements that consume it (PHASE_CONSUMERS); the scene root gets --scene and the is-open/is-done classes.
+ *   elements that consume it (PHASE_CONSUMERS); the scene root gets only the is-open/is-done classes (a variable written on the root would restyle the whole page).
  * - [data-scroll-progress]: any element; --sp goes 0 -> 1 while its top travels from the viewport bottom
  *   up by `data-scroll-span` viewport heights (default 0.7). Drives entrances, the calendar heart, etc.
  * Every value is a pure function of the scroll position, written in the same frame (no easing, no lag).
@@ -32,7 +32,7 @@ export const ENVELOPE_PHASES: Record<string, [number, number]> = {
  */
 const MOVING = ['rise', 'fan', 'read'] as const;
 export const PHASE_CONSUMERS: Record<string, readonly string[]> = {
-  '.scene': ['stage'],
+  '.scene': ['stage', 'scene'],
   '.envelope-cover': ['cover'],
   '.envelope__flap': ['flap'],
   '.env-part': MOVING,
@@ -104,12 +104,11 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
     }));
   };
 
-  /** Scene root: --scene and the open/done classes only. */
+  /** Scene root: the open/done classes only (toggled when they change; no inline variables). */
   const writeScene = (scene: HTMLElement, p: number, v: Record<string, number>) => {
-    const key = String(round(p));
+    const key = `${v.flap > 0.5}${p >= 0.999}`;
     if (written.get(scene) === key) return;
     written.set(scene, key);
-    scene.style.setProperty('--scene', key);
     // The flap passes behind the sheets once it is edge-on (invisible switch).
     scene.classList.toggle('is-open', v.flap > 0.5);
     scene.classList.toggle('is-done', p >= 0.999);
@@ -139,7 +138,7 @@ export function initScrollScenes(root: ParentNode = document, win: Window = wind
     sceneGeo.forEach((g, i) => {
       const v = phaseValues(sceneValues[i]);
       writeScene(g.el, sceneValues[i], v);
-      writePhases(sceneTargets[i] ?? [], v);
+      writePhases(sceneTargets[i] ?? [], { ...v, scene: sceneValues[i] });
     });
     trackedGeo.forEach((g, i) => {
       const v = trackedValues[i];
