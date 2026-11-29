@@ -18,7 +18,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: —
   - Done when: built output has `assets/css/main.css` and `assets/css/gallery.css` (every `*.css` in `src/frontend/styles/`); the test fails before the change.
 
-- [ ] 1.2 Pure gallery maths
+- [x] 1.2 Pure gallery maths
   - Scenarios: gallery.nav.swipe, gallery.autoplay.advance, gallery.autoplay.pause-interaction, gallery.autoplay.offscreen, gallery.layout.coverflow
   - Files: src/frontend/scripts/gallery.ts, tests/unit/gallery-math.test.ts
   - Test: `npx vitest run tests/unit/gallery-math.test.ts`
