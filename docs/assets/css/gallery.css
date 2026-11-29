@@ -1,0 +1,503 @@
+/* Gallery carousel (openspec gallery-3d-slideshow, ui.md W1 / W1d). Markup: templates/gallery.partials.ts.
+   --ease-out is declared in main.css; the motion tokens below are the first project tokens (knowledge/ui/motion.md). */
+
+:root {
+  --dur-instant: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --dur-gallery: 600ms; /* coverflow move only (owner exception, decision 0001) */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --stagger: 40ms;
+}
+
+.gallery {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* Coverflow stage: perspective for the 3D slides, sized by the slide box. */
+.gallery__stage {
+  --g-w: clamp(280px, 24vw, 440px);
+  --g-h: calc(var(--g-w) * 1.25);
+  --g-step: calc(var(--g-w) * 0.68);
+  --g-depth: 240px;
+  --g-tilt: 38deg;
+  position: relative;
+  display: grid;
+  height: calc(var(--g-h) + 2.6em);
+  perspective: 1400px;
+  touch-action: pan-y;
+  /* M1: entrance fade + rise (ui.md M1). */
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+
+@media (max-width: 760px) {
+  .gallery__stage {
+    --g-w: min(70vw, 300px);
+    --g-step: calc(var(--g-w) * 0.62);
+    --g-depth: 160px;
+    perspective: 900px;
+  }
+}
+
+.gallery__item {
+  --o: 0;
+  --a: 0;
+  --s: 1;
+  --z: 0;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--g-w);
+  height: var(--g-h);
+  display: grid;
+  place-items: center;
+  transform: translate3d(calc(var(--o) * var(--g-step) + var(--drag, 0px)), 0, calc(var(--a) * var(--g-depth) * -1))
+    rotateY(calc(var(--s) * var(--g-tilt) * -1));
+  opacity: calc(1 - max(0, var(--a) - 1) * 0.3);
+  z-index: var(--z);
+  transition:
+    transform var(--dur-gallery) var(--ease-in-out),
+    opacity var(--dur-gallery) var(--ease-in-out);
+}
+
+/* M3: while a pointer drag is active the slides follow the finger with no transition (rAF writes --drag). */
+.gallery__stage[data-dragging] .gallery__item {
+  transition: none;
+}
+
+/* M3 release without commit: --drag returns to 0 over --dur-base --ease-out. Cleared by the next move (goTo). */
+.gallery__stage[data-release="cancel"] .gallery__item {
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-gallery) var(--ease-in-out);
+}
+
+.gallery__item[data-shown="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* M2.3: a slide whose offset wrapped (JS sets data-wrap for that change) fades only; it never flies across. */
+.gallery__item[data-wrap] {
+  transition: opacity var(--dur-base) var(--ease-in-out);
+}
+
+.gallery__open {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+
+.gallery__open:focus-visible {
+  outline: 3px solid var(--color-sky-blue);
+  outline-offset: 2px;
+}
+
+/* White print frame; the aspect ratio comes inline from the stored variant. */
+.gallery__print {
+  position: relative;
+  display: block;
+  width: min(100%, calc(var(--g-h) * var(--ar, 0.8)));
+  max-height: 100%;
+  background: var(--color-white);
+  box-shadow: 0 0 0 clamp(6px, 0.8vw, 11px) var(--color-white), 0 0 0 calc(clamp(6px, 0.8vw, 11px) + 1px) rgba(43, 74, 107, 0.18), 0 26px 36px -18px rgba(9, 19, 38, 0.5);
+}
+
+.gallery__print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Veil darkens neighbours: opacity = min(|offset| * .22, .44). */
+.gallery__print::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 19, 38, 1);
+  opacity: min(calc(var(--a) * 0.22), 0.44);
+  pointer-events: none;
+  transition: opacity var(--dur-gallery) var(--ease-in-out); /* M2.1 */
+}
+
+.gallery__item figcaption {
+  position: absolute;
+  inset: auto 0 -2.2em;
+  text-align: center;
+  font: italic 500 0.95rem var(--font-display);
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: calc(1 - min(var(--a), 1));
+  transition: opacity var(--dur-slow) var(--ease-in-out); /* M2.2 */
+}
+
+.gallery__controls:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: var(--space-sm);
+}
+
+.gallery__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--color-rule);
+  border-radius: 50%;
+  background-color: rgba(253, 251, 247, 0.94);
+  color: var(--color-indigo-deep);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-instant) var(--ease-out);
+}
+
+.gallery__btn:hover {
+  background-color: var(--color-white);
+  border-color: var(--color-wine);
+}
+
+.gallery__btn:active {
+  transform: scale(0.94);
+}
+
+.gallery__btn:focus-visible {
+  outline: 3px solid var(--color-sky-blue);
+  outline-offset: 2px;
+}
+
+.gallery__icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Narrow: arrows stay in the DOM and focusable, visually hidden until focused (ui.md W1). */
+@media (max-width: 760px) {
+  .gallery__controls:not([hidden]) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--g-h);
+    margin-top: 0;
+    gap: 0;
+    pointer-events: none;
+  }
+
+  .gallery__btn {
+    position: absolute;
+    top: 50%;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .gallery__btn:focus-visible {
+    width: 48px;
+    height: 48px;
+    clip-path: none;
+    margin-top: -24px;
+    pointer-events: auto;
+  }
+
+  [data-gallery-prev] {
+    left: 0;
+  }
+
+  [data-gallery-next] {
+    right: 0;
+  }
+}
+
+/* M1 start state: only once initGallery has set data-js and until the section is first 35 % in view (data-entered).
+   Without JS the gallery is never hidden. Reduced motion keeps the opacity-only fade of .gallery__stage (below). */
+.gallery[data-js]:not([data-entered]) .gallery__stage {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gallery[data-js]:not([data-entered]) .gallery__stage {
+    transform: translateY(24px);
+  }
+
+  /* M1.1 start: shown slides sit stacked (--o and --s treated as 0; z-index kept). */
+  .gallery[data-js]:not([data-entered]) .gallery__item[data-shown="true"] {
+    transform: translate3d(0, 0, 0) rotateY(0deg);
+  }
+
+  /* M1.1 entering move only: --dur-slow, staggered by slide distance, capped at 2 steps. Later moves (M2) have no delay. */
+  .gallery[data-entering] .gallery__item {
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      opacity var(--dur-slow) var(--ease-out);
+    transition-delay: calc(min(var(--a), 2) * var(--stagger));
+  }
+
+  /* A drag inside the entrance window still follows the pointer with no transition (ui.md M3). */
+  .gallery[data-entering] .gallery__stage[data-dragging] .gallery__item {
+    transition: none;
+  }
+}
+
+/* No JavaScript (html.no-js, removed by the page script): a horizontal snap strip, links open the image. */
+.no-js .gallery__stage {
+  display: flex;
+  height: auto;
+  padding-block: var(--space-sm);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: var(--space-sm);
+  perspective: none;
+}
+
+.no-js .gallery__item {
+  position: relative;
+  inset: auto;
+  flex: 0 0 var(--g-w);
+  width: var(--g-w);
+  height: auto;
+  transform: none;
+  opacity: 1;
+  scroll-snap-align: start;
+  z-index: auto;
+  transition: none;
+}
+
+.no-js .gallery__item figcaption {
+  position: static;
+  opacity: 1;
+  transition: none;
+  text-align: center;
+}
+
+.no-js .gallery__print::after {
+  display: none;
+}
+
+.no-js .gallery__controls {
+  display: none;
+}
+
+/* Lightbox (ui.md W2, M5-M7). Open/close and step motion are played by the script with the Web Animations API;
+   the timings, eases and distances are read from these tokens so CSS stays the single source. */
+.gallery__lightbox {
+  --lb-in-dur: var(--dur-slow);
+  --lb-in-ease: var(--ease-out);
+  --lb-in-scale: 0.94;
+  --lb-out-dur: var(--dur-base);
+  --lb-out-ease: var(--ease-in);
+  --lb-out-scale: 0.97;
+  --lb-step-dist: 16px;
+  --lb-step-dur: var(--dur-base);
+  --lb-step-ease: var(--ease-out);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100svh;
+  max-height: 100svh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ivory);
+}
+
+.gallery__lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+
+/* M5/M6 backdrop: the navy veil. */
+.gallery__lightbox::backdrop {
+  background: rgba(9, 19, 38, 0.92);
+}
+
+.gallery__lb-figure {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0 12px;
+}
+
+.gallery__lb-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - 24px);
+  max-height: 72svh;
+  object-fit: contain;
+}
+
+/* The <img> inside the <picture> takes the same size limits as its box (the picture is the .gallery__lb-img). */
+.gallery__lb-img img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: inherit;
+  max-height: inherit;
+  object-fit: contain;
+}
+
+.gallery__lb-caption {
+  font: italic 500 1.05rem var(--font-display);
+  text-align: center;
+  color: var(--color-ivory);
+}
+
+.gallery__lb-count {
+  font-size: 0.85rem;
+  color: var(--color-cream);
+  opacity: 0.8;
+}
+
+.gallery__lb-btn {
+  position: absolute;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1.5px solid rgba(253, 251, 247, 0.5);
+  border-radius: 50%;
+  background-color: rgba(253, 251, 247, 0.12);
+  color: var(--color-ivory);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-instant) var(--ease-out);
+}
+
+.gallery__lb-btn[hidden] {
+  display: none;
+}
+
+.gallery__lb-btn:hover {
+  background-color: rgba(253, 251, 247, 0.22);
+  border-color: rgba(253, 251, 247, 0.8);
+}
+
+.gallery__lb-btn:active {
+  transform: scale(0.94);
+}
+
+.gallery__lb-btn:focus-visible {
+  outline: 3px solid var(--color-sky-blue);
+  outline-offset: 2px;
+}
+
+.gallery__lb-close {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+}
+
+/* Narrow: ◀ ▶ in the bottom row. */
+.gallery__lb-prev {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.gallery__lb-next {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 761px) {
+  .gallery__lb-img {
+    max-width: 86vw;
+    max-height: 82svh;
+  }
+
+  .gallery__lb-btn {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* Wide: ◀ ▶ vertically centred at the sides. */
+  .gallery__lb-prev,
+  .gallery__lb-next {
+    top: 50%;
+    bottom: auto;
+    margin-top: -26px;
+  }
+
+  .gallery__lb-prev {
+    left: 24px;
+  }
+
+  .gallery__lb-next {
+    right: 24px;
+  }
+}
+
+/* Scroll lock while the lightbox is open (design.md, initGallery). */
+html.gallery-lock {
+  overflow: hidden;
+}
+
+/* prefers-reduced-motion: flat, opacity only, <= --dur-fast, no veil, no press scale (ui.md W1c, M1-M7). */
+@media (prefers-reduced-motion: reduce) {
+  .gallery__stage {
+    transform: none;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  /* Only the current slide shows (--a 0); neighbours are opacity 0 and must not catch pointer input. */
+  .gallery__stage > .gallery__item {
+    transform: none;
+    opacity: calc(1 - min(var(--a), 1));
+    transition: opacity var(--dur-fast) var(--ease-in-out);
+  }
+
+  .gallery__item[data-wrap],
+  .gallery__stage[data-release="cancel"] .gallery__item {
+    transition: opacity var(--dur-fast) var(--ease-in-out);
+  }
+
+  .gallery__item[aria-hidden="true"] {
+    pointer-events: none;
+  }
+
+  .gallery__print::after {
+    display: none;
+  }
+
+  .gallery__item figcaption {
+    transition: opacity var(--dur-fast) var(--ease-in-out);
+  }
+
+  .gallery__btn,
+  .gallery__lb-btn {
+    transition: none;
+  }
+
+  .gallery__btn:active,
+  .gallery__lb-btn:active {
+    transform: none;
+  }
+
+  .gallery__lightbox {
+    --lb-in-dur: var(--dur-fast);
+    --lb-out-dur: var(--dur-fast);
+    --lb-in-scale: 1;
+    --lb-out-scale: 1;
+    --lb-step-dist: 0px;
+    --lb-step-dur: var(--dur-fast);
+  }
+}
