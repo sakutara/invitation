@@ -8,7 +8,7 @@
   - UI: —
   - Done when: 30/30 e2e pass. Line 44 `data-cta="rsvp"` -> `rsvp-bottom`; the parallax test uses an element that exists (`.story-section__bg`, speed 0.25); the other 2 failures are found by running e2e and fixed to match current markup (no source edits; if a failure is a real bug, stop and report).
 
-- [ ] 2.1 Remove time smoothing (JS path)
+- [x] 2.1 Remove time smoothing (JS path)
   - Scenarios: scroll.lag.zero, scroll.reduced
   - Files: src/frontend/scripts/scroll-scene.ts, tests/unit/scroll-scene.test.ts
   - Test: `npx vitest run tests/unit/scroll-scene.test.ts tests/unit/envelope-invite.test.ts`
