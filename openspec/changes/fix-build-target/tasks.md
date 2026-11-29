@@ -8,7 +8,7 @@
   - UI: —
   - Done when: exported pure `resolveDistDir(env, root)` returns `docs/` by default (WEDDING_DIST wins), `main()` uses it, log says `docs/ rebuilt`; test is RED first; test writes nothing to disk.
 
-- [ ] 1.2 Deploy script commits docs/ on main
+- [x] 1.2 Deploy script commits docs/ on main
   - Scenarios: publishing.deploy.commit, publishing.deploy.unchanged, publishing.deploy.missing-page
   - Files: scripts/deploy.sh, tests/integration/deploy-script.test.ts
   - Test: `npx vitest run tests/integration/deploy-script.test.ts`
