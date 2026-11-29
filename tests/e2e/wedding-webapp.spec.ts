@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -205,6 +205,11 @@ test.describe('Album carousel (index.html #gallery)', () => {
     await next.click();
     expect(await currentIndex(page)).toBe((start + 1) % 7);
     await expect(page.locator('#gallery .gallery__status')).toHaveText(`Ảnh ${((start + 1) % 7) + 1} / 7: Gallery ${((start + 1) % 7) + 1}`);
+    // M4 press feedback: the button scales to .94 while pressed (colours follow on hover).
+    await next.hover();
+    await page.mouse.down();
+    await expect.poll(() => next.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix\(0\.94/);
+    await page.mouse.up();
   });
 
   test('gallery.nav.keys — arrow, Home and End keys', async ({ page }) => {
@@ -337,6 +342,424 @@ test.describe('Album carousel (index.html #gallery)', () => {
       expect(box && box.width >= 44 && box.height >= 44, `${sel} box ${JSON.stringify(box)}`).toBe(true);
     }
     await btnOutlineIs(page, '.gallery__lb-close');
+  });
+});
+
+const GALLERY_T0 = new Date('2026-11-29T09:00:00');
+const LAYOUT_PROPS = ['width', 'height', 'top', 'left', 'right', 'bottom', 'inset', 'margin', 'padding', 'max-width', 'max-height'];
+
+/** Album opened on a paused fake clock: autoplay, the 8 s resume timer and the 500 ms entrance only move on runFor(). */
+async function openGalleryClocked(page: Page) {
+  await page.clock.install({ time: GALLERY_T0 });
+  await page.clock.pauseAt(new Date(GALLERY_T0.getTime() + 1000));
+  return openGallery(page);
+}
+
+/** Records every Web Animations call made inside the lightbox (target, pseudo-element, timing, keyframes). */
+async function recordLightboxAnimations(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __gAnims: Animation[] };
+    w.__gAnims = [];
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+      const anim = original.apply(this, args);
+      if (this.closest('.gallery__lightbox')) w.__gAnims.push(anim);
+      return anim;
+    };
+  });
+}
+
+type LbRecord = { target: string; pseudo: string | null; duration: number; easing: string; keyframes: Record<string, string>[] };
+
+async function lightboxAnimations(page: Page): Promise<LbRecord[]> {
+  return page.evaluate(() => {
+    const w = window as unknown as { __gAnims: Animation[] };
+    return w.__gAnims.map((a) => {
+      const effect = a.effect as KeyframeEffect;
+      const el = effect.target as Element | null;
+      const target = el instanceof HTMLDialogElement ? 'dialog' : el?.classList.contains('gallery__lb-figure') ? 'figure' : el?.tagName.toLowerCase() ?? '';
+      const frames = (effect.getKeyframes() as Record<string, string>[]).map((f) => ({ opacity: String(f.opacity ?? ''), transform: String(f.transform ?? '') }));
+      return { target, pseudo: effect.pseudoElement, duration: Number(effect.getTiming().duration), easing: String(effect.getTiming().easing), keyframes: frames };
+    });
+  });
+}
+
+/** Waits for every recorded lightbox animation to finish (open motion must end before a close is tested). */
+async function settleLightboxAnimations(page: Page) {
+  await page.evaluate(() =>
+    Promise.all((window as unknown as { __gAnims: Animation[] }).__gAnims.map((a) => a.finished.catch(() => undefined))),
+  );
+}
+
+async function setDocumentHidden(page: Page, hidden: boolean) {
+  await page.evaluate((h) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
+async function blurFocus(page: Page) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+/** Transition property/duration lists of an element (or its ::after pseudo-element), as computed. */
+async function transitionOf(locator: Locator, pseudo?: '::after') {
+  return locator.evaluate((el, p) => {
+    const cs = getComputedStyle(el, p ?? null);
+    const list = (v: string) => v.split(/,(?![^(]*\))/).map((s) => s.trim());
+    return { property: list(cs.transitionProperty), duration: list(cs.transitionDuration), easing: list(cs.transitionTimingFunction), delay: list(cs.transitionDelay) };
+  }, pseudo);
+}
+
+test.describe('Album autoplay and lightbox (index.html #gallery)', () => {
+  test('gallery.autoplay.advance — advances every 4 s in view', async ({ page }) => {
+    await openGalleryClocked(page);
+    await page.mouse.move(1, 1);
+    const start = await currentIndex(page);
+    await page.clock.runFor(3900);
+    expect(await currentIndex(page)).toBe(start);
+    await page.clock.runFor(100);
+    expect(await currentIndex(page)).toBe((start + 1) % 7);
+    await page.clock.runFor(4000);
+    expect(await currentIndex(page)).toBe((start + 2) % 7);
+  });
+
+  test('gallery.autoplay.pause-interaction — hover, focus and manual moves pause it', async ({ page }) => {
+    await openGalleryClocked(page);
+    const stage = page.locator('#gallery .gallery__stage');
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    // Hover: the pointer over the carousel holds the photo for well over 4 s.
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    const hovered = await currentIndex(page);
+    await page.clock.runFor(8000);
+    expect(await currentIndex(page)).toBe(hovered);
+    await page.mouse.move(1, 1);
+    await page.clock.runFor(4000);
+    expect(await currentIndex(page)).toBe((hovered + 1) % 7);
+    // Focus inside the carousel pauses it.
+    const focused = await currentIndex(page);
+    await pauseAutoplay(page);
+    await page.clock.runFor(8000);
+    expect(await currentIndex(page)).toBe(focused);
+    await blurFocus(page);
+    await page.clock.runFor(4000);
+    expect(await currentIndex(page)).toBe((focused + 1) % 7);
+    // A manual move resumes autoplay only after 8 s without interaction.
+    const before = await currentIndex(page);
+    await pauseAutoplay(page);
+    await page.keyboard.press('ArrowRight');
+    await blurFocus(page);
+    const moved = (before + 1) % 7;
+    expect(await currentIndex(page)).toBe(moved);
+    await page.clock.runFor(7000);
+    expect(await currentIndex(page)).toBe(moved);
+    await page.clock.runFor(1000);
+    expect(await currentIndex(page)).toBe((moved + 1) % 7);
+  });
+
+  test('gallery.autoplay.offscreen — never advances unseen', async ({ page }) => {
+    await openGalleryClocked(page);
+    await page.mouse.move(1, 1);
+    const gallery = page.locator('#gallery .gallery');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => gallery.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom <= 0 || r.top >= window.innerHeight;
+    })).toBe(true);
+    const idx = await currentIndex(page);
+    await page.clock.runFor(8000);
+    expect(await currentIndex(page), 'scrolled out of view').toBe(idx);
+    // Back in view but the document is hidden: still no advance.
+    await gallery.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => gallery.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const shown = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+      return shown / r.height >= 0.5;
+    })).toBe(true);
+    await expect(gallery).toHaveAttribute('data-entered', '');
+    await setDocumentHidden(page, true);
+    await page.clock.runFor(8000);
+    expect(await currentIndex(page), 'hidden tab').toBe(idx);
+    await setDocumentHidden(page, false);
+    await page.clock.runFor(4000);
+    expect(await currentIndex(page)).toBe((idx + 1) % 7);
+  });
+
+  test('gallery.autoplay.no-toggle — no Pause/Play control', async ({ page }) => {
+    await openGallery(page);
+    await expect(page.locator('#gallery .gallery__controls button')).toHaveCount(2);
+    const labels = await page.$$eval('#gallery button', (els) => els.map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.textContent ?? ''}`));
+    expect(labels.filter((l) => /pause|play|dừng|phát/i.test(l)), `labels ${labels}`).toEqual([]);
+    await expect(page.locator('#gallery [aria-pressed], #gallery [data-gallery-pause], #gallery [data-gallery-play]')).toHaveCount(0);
+  });
+
+  test('gallery.lightbox.open — tap or Enter opens the photo', async ({ page }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('#gallery dialog.gallery__lightbox');
+    await expect(dialog).toHaveAttribute('open', '');
+    await expect(dialog).toHaveAttribute('aria-label', 'Xem ảnh lớn');
+    await expect(page.locator('#gallery .gallery__lb-close')).toBeFocused();
+    await expect(page.locator('html')).toHaveClass(/gallery-lock/);
+    const inside = () => page.evaluate(() => !!document.activeElement?.closest('dialog.gallery__lightbox'));
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      expect(await inside(), `Tab ${i + 1} stays in the dialog`).toBe(true);
+    }
+    const y = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 400);
+    expect(await page.evaluate(() => window.scrollY), 'page behind does not scroll').toBe(y);
+  });
+
+  test('gallery.lightbox.open — a tap on the centre photo opens it once', async ({ page }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __opens: number };
+      w.__opens = 0;
+      const original = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+        w.__opens++;
+        return original.call(this);
+      };
+    });
+    const centre = page.locator('#gallery .gallery__open[tabindex="0"]');
+    const box = await centre.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => (window as unknown as { __opens: number }).__opens)).toBe(1);
+  });
+
+  test('gallery.lightbox.open — Enter on the centre link opens the lightbox exactly once', async ({ page }) => {
+    await openGallery(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __opens: number };
+      w.__opens = 0;
+      const original = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+        w.__opens++;
+        return original.call(this);
+      };
+    });
+    await pauseAutoplay(page);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).toHaveAttribute('open', '');
+    await page.waitForFunction(() => document.activeElement?.classList.contains('gallery__lb-close'));
+    expect(await page.evaluate(() => (window as unknown as { __opens: number }).__opens)).toBe(1);
+  });
+
+  test('gallery.lightbox.nav — prev/next inside the lightbox', async ({ page }) => {
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const start = await currentIndex(page);
+    await page.keyboard.press('Enter');
+    const count = page.locator('#gallery .gallery__lb-count');
+    await expect(count).toHaveText(`${start + 1} / 7`);
+    await page.keyboard.press('ArrowRight');
+    await expect(count).toHaveText(`${((start + 1) % 7) + 1} / 7`);
+    expect(await currentIndex(page)).toBe((start + 1) % 7);
+    await page.locator('#gallery .gallery__lb-prev').click();
+    await expect(count).toHaveText(`${start + 1} / 7`);
+    expect(await currentIndex(page)).toBe(start);
+  });
+
+  test('gallery.lightbox.close — Esc closes and restores focus', async ({ page }) => {
+    await recordLightboxAnimations(page);
+    await openGallery(page);
+    await pauseAutoplay(page);
+    const start = await currentIndex(page);
+    await page.keyboard.press('Enter');
+    await settleLightboxAnimations(page);
+    await page.keyboard.press('ArrowRight');
+    await settleLightboxAnimations(page);
+    const dialog = page.locator('#gallery dialog.gallery__lightbox');
+    await page.keyboard.press('Escape');
+    // Close motion (ui.md M6) runs first; the dialog closes after it.
+    await expect.poll(async () => (await lightboxAnimations(page)).filter((a) => a.target === 'dialog' || a.target === 'figure').length).toBeGreaterThan(2);
+    await expect(dialog).not.toHaveAttribute('open', '');
+    await expect(page.locator('html')).not.toHaveClass(/gallery-lock/);
+    const next = (start + 1) % 7;
+    expect(await currentIndex(page)).toBe(next);
+    await expect(page.locator(`#gallery .gallery__item[data-index="${next}"] .gallery__open`)).toBeFocused();
+  });
+
+  test('gallery.reduced — flat cross-fade, no autoplay', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await recordLightboxAnimations(page);
+    await openGalleryClocked(page);
+    // The stage fade uses --dur-fast (150 ms), not --dur-slow, and only opacity moves.
+    const stage = await transitionOf(page.locator('#gallery .gallery__stage'));
+    expect(stage.property).toEqual(['opacity']);
+    expect(stage.duration).toEqual(['0.15s']);
+    // Current photo is flat; the others are opacity 0 and do not catch input.
+    const cur = await currentIndex(page);
+    await expect(page.locator(`#gallery .gallery__item[data-index="${cur}"]`)).toHaveCSS('transform', 'none');
+    await expect(page.locator(`#gallery .gallery__item:not([data-index="${cur}"])`).first()).toHaveCSS('opacity', '0');
+    // No autoplay, however long the page is left.
+    await page.clock.runFor(20000);
+    expect(await currentIndex(page)).toBe(cur);
+    // A button move cross-fades only opacity within 150 ms.
+    await page.locator('#gallery [data-gallery-next]').dispatchEvent('click');
+    expect(await currentIndex(page)).toBe((cur + 1) % 7);
+    for (let i = 0; i < 7; i++) {
+      const t = await transitionOf(page.locator(`#gallery .gallery__item >> nth=${i}`));
+      expect(t.property, `slide ${i}`).toEqual(['opacity']);
+      expect(t.duration, `slide ${i}`).toEqual(['0.15s']);
+    }
+    // Lightbox motion is opacity-led and fast too (no scale).
+    await page.locator('#gallery .gallery__open[tabindex="0"]').dispatchEvent('click');
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).toHaveAttribute('open', '');
+    const anims = await lightboxAnimations(page);
+    expect(anims.length).toBeGreaterThan(0);
+    for (const a of anims) expect(a.duration, `${a.target} ${a.pseudo ?? ''}`).toBeLessThanOrEqual(150);
+  });
+
+  test('ui.gallery.motion.m1 — entrance fade and fan-out', async ({ page }) => {
+    await openGalleryClocked(page);
+    const stage = await transitionOf(page.locator('#gallery .gallery__stage'));
+    expect(stage.property).toEqual(['opacity', 'transform']);
+    expect(stage.duration).toEqual(['0.3s', '0.3s']);
+    expect(stage.easing[0]).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+    // data-entering holds for 500 ms of fake time; neighbours fan out with a stagger of --a * 40 ms.
+    const cur = await currentIndex(page);
+    const gallery = page.locator('#gallery .gallery');
+    await expect(gallery).toHaveAttribute('data-entering', '');
+    const neighbour = page.locator(`#gallery .gallery__item[data-index="${(cur + 1) % 7}"]`);
+    await expect(neighbour).toHaveCSS('transition-delay', '0.04s');
+    await expect(page.locator(`#gallery .gallery__item[data-index="${cur}"]`)).toHaveCSS('transition-delay', '0s');
+    await page.clock.runFor(500);
+    await expect(gallery).not.toHaveAttribute('data-entering', '');
+  });
+
+  test('ui.gallery.motion.m2 — photo change and no layout transitions', async ({ page }) => {
+    await openGallery(page);
+    await expect(page.locator('#gallery .gallery')).not.toHaveAttribute('data-entering', '');
+    await pauseAutoplay(page);
+    const cur = await currentIndex(page);
+    const slide = page.locator(`#gallery .gallery__item[data-index="${cur}"]`);
+    // Slide move: transform and opacity for --dur-gallery with --ease-in-out.
+    const move = await transitionOf(slide);
+    expect(move.property).toEqual(['transform', 'opacity']);
+    expect(move.duration).toEqual(['0.6s', '0.6s']);
+    expect(move.easing[0]).toBe('cubic-bezier(0.4, 0, 0.2, 1)');
+    // Veil (M2.1) and caption (M2.2) fades.
+    const veil = await transitionOf(slide.locator('.gallery__print'), '::after');
+    expect(veil.property).toEqual(['opacity']);
+    expect(veil.duration).toEqual(['0.6s']);
+    const caption = await transitionOf(slide.locator('figcaption'));
+    expect(caption.property).toEqual(['opacity']);
+    expect(caption.duration).toEqual(['0.3s']);
+    // No slide, button or lightbox element transitions a layout property.
+    const layoutHits = await page.evaluate((props) => {
+      const els = Array.from(document.querySelectorAll<HTMLElement>('#gallery .gallery__item, #gallery .gallery__btn, #gallery .gallery__lb-btn, #gallery .gallery__stage'));
+      const hits: string[] = [];
+      for (const el of els) {
+        const cs = getComputedStyle(el);
+        const names = cs.transitionProperty.split(',').map((s) => s.trim());
+        for (const p of props) if (names.includes(p)) hits.push(`${el.className} ${p}`);
+      }
+      return hits;
+    }, LAYOUT_PROPS);
+    expect(layoutHits).toEqual([]);
+    // A wrapping slide (|offset| jumps by more than 1) fades only, for --dur-base. Moving +1 wraps the slide 4 places ahead.
+    await page.locator('#gallery .gallery__open[tabindex="0"]').focus();
+    await page.keyboard.press('ArrowRight');
+    const wrapped = page.locator(`#gallery .gallery__item[data-index="${(cur + 4) % 7}"]`);
+    await expect(wrapped).toHaveAttribute('data-wrap', '');
+    const wrap = await transitionOf(wrapped);
+    expect(wrap.property).toEqual(['opacity']);
+    expect(wrap.duration).toEqual(['0.2s']);
+  });
+
+  test('ui.gallery.motion.m3 — drag follow', async ({ page }) => {
+    await openGalleryClocked(page);
+    await pauseAutoplay(page);
+    const stage = page.locator('#gallery .gallery__stage');
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    const x = box!.x + box!.width / 2;
+    const y = box!.y + box!.height / 2;
+    const dragBy = async (dx: number) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, { steps: 3 });
+    };
+    // Still inside the 500 ms entrance window: the drag must still have no transition.
+    await expect(page.locator('#gallery .gallery')).toHaveAttribute('data-entering', '');
+    await dragBy(-30);
+    await expect(stage).toHaveAttribute('data-dragging', 'true');
+    expect((await transitionOf(page.locator('#gallery .gallery__item >> nth=0'))).duration, 'entrance window drag').toEqual(['0s']);
+    await page.mouse.up();
+    // After the entrance window: follow by dx * 0.35 (-30 px -> -10.5 px), no transition while dragging.
+    await page.clock.runFor(500);
+    await expect(page.locator('#gallery .gallery')).not.toHaveAttribute('data-entering', '');
+    await dragBy(-30);
+    await page.clock.runFor(20); // the fake clock also drives requestAnimationFrame: run one frame for the --drag write
+    await expect.poll(() => stage.evaluate((el) => el.style.getPropertyValue('--drag'))).toContain('-10.5px');
+    const during = await transitionOf(page.locator('#gallery .gallery__item >> nth=0'));
+    expect(during.duration).toEqual(['0s']);
+    // Release without commit (under the swipe threshold): slides return over --dur-base.
+    await page.mouse.up();
+    await expect(stage).toHaveAttribute('data-release', 'cancel');
+    await expect(stage).not.toHaveAttribute('data-dragging', '');
+    const back = await transitionOf(page.locator(`#gallery .gallery__item[data-index="${await currentIndex(page)}"]`));
+    expect(back.property[0]).toBe('transform');
+    expect(back.duration[0]).toBe('0.2s');
+  });
+
+  test('ui.gallery.motion.m5-m6 — lightbox open and close', async ({ page }) => {
+    await recordLightboxAnimations(page);
+    await openGallery(page);
+    await pauseAutoplay(page);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).toHaveAttribute('open', '');
+    await settleLightboxAnimations(page);
+    const opened = await lightboxAnimations(page);
+    const backdropIn = opened.find((a) => a.pseudo === '::backdrop');
+    expect(backdropIn, 'backdrop fade on ::backdrop').toBeDefined();
+    expect(backdropIn!.duration).toBe(300);
+    expect(backdropIn!.easing).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+    const figureIn = opened.find((a) => a.target === 'figure');
+    expect(figureIn!.duration).toBe(300);
+    expect(figureIn!.keyframes.at(0)?.transform).toBe('scale(0.94)');
+    expect(figureIn!.keyframes.at(-1)?.transform).toBe('scale(1)');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#gallery dialog.gallery__lightbox')).not.toHaveAttribute('open', '');
+    const closed = (await lightboxAnimations(page)).slice(opened.length);
+    const backdropOut = closed.find((a) => a.pseudo === '::backdrop');
+    expect(backdropOut!.duration).toBe(200);
+    expect(backdropOut!.easing).toBe('cubic-bezier(0.4, 0, 1, 1)');
+    const figureOut = closed.find((a) => a.target === 'figure');
+    expect(figureOut!.duration).toBe(200);
+    expect(figureOut!.keyframes.at(-1)?.transform).toBe('scale(0.97)');
+    // The ::backdrop animation runs to completion in the browser (not only created).
+    const finished = await page.evaluate(() => {
+      const w = window as unknown as { __gAnims: Animation[] };
+      return w.__gAnims.filter((a) => (a.effect as KeyframeEffect).pseudoElement === '::backdrop').map((a) => a.playState);
+    });
+    expect(finished.length).toBeGreaterThan(1);
+    expect(finished.every((s) => s === 'finished'), `backdrop states ${finished}`).toBe(true);
+  });
+
+  test('ui.gallery.motion.m7 — lightbox photo change', async ({ page }) => {
+    await recordLightboxAnimations(page);
+    await openGallery(page);
+    await pauseAutoplay(page);
+    await page.keyboard.press('Enter');
+    await settleLightboxAnimations(page);
+    const before = (await lightboxAnimations(page)).length;
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await lightboxAnimations(page)).slice(before).some((a) => a.target === 'img')).toBe(true);
+    const step = (await lightboxAnimations(page)).slice(before);
+    const img = step.find((a) => a.target === 'img');
+    expect(img, 'image step animation').toBeDefined();
+    expect(img!.duration).toBe(200);
+    expect(img!.easing).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+    expect(img!.keyframes.at(0)).toMatchObject({ opacity: '0', transform: 'translateX(16px)' });
+    expect(img!.keyframes.at(-1)).toMatchObject({ opacity: '1', transform: 'translateX(0px)' });
   });
 });
 

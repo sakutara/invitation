@@ -580,6 +580,22 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
     if (dialog && !dialog.hasAttribute('open')) unlock();
   };
   const onLbKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Tab' && dialog) {
+      // showModal makes the page inert, but Tab would still leave the dialog from its last button: wrap at the edges (ui.md W2).
+      const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('button')).filter((b) => !b.hidden);
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (!first || !last) return;
+      const active = dialog.ownerDocument.activeElement;
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+      return;
+    }
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       stepLightbox(-1);
