@@ -44,7 +44,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
 
 ## 2. Styles
 
-- [ ] 2.1 gallery.css: tokens, coverflow layout, no-JS strip, empty state
+- [x] 2.1 gallery.css: tokens, coverflow layout, no-JS strip, empty state
   - Scenarios: gallery.layout.coverflow, gallery.layout.nojs, gallery.layout.single
   - Files: src/frontend/styles/gallery.css, tests/unit/gallery-css.test.ts
   - Test: `npx vitest run tests/unit/gallery-css.test.ts`
