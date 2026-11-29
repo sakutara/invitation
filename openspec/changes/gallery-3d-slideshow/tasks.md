@@ -26,7 +26,7 @@ parallax.ts, scripts/deploy.sh, server.ts. If 1.11 conflicts, TL rebases and re-
   - UI: —
   - Done when: exports `AUTOPLAY_MS=4000, RESUME_MS=8000, SWIPE_MIN_PX=40, TAP_MAX_PX=8, wrapIndex, slideOffset, slideVars, swipeIntent, autoplayAllowed` per design section 3; tests cover n=1,2,3,7 even/odd wrap and the full autoplayAllowed truth table. `initGallery` is a stub returning undefined.
 
-- [ ] 1.3 Gallery markup partial
+- [x] 1.3 Gallery markup partial
   - Scenarios: gallery.layout.render, gallery.layout.empty, gallery.layout.single, gallery.layout.nojs, gallery.a11y.roving, gallery.autoplay.no-toggle
   - Files: src/frontend/templates/gallery.partials.ts, tests/unit/gallery-markup.test.ts
   - Test: `npx vitest run tests/unit/gallery-markup.test.ts`
