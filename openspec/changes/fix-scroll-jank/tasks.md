@@ -40,7 +40,7 @@
   - UI: —
   - Done when: under `@supports (animation-timeline: view())` and not reduced motion, entrances use `animation-timeline: view()` + `animation-range` from `data-scroll-span`; JS skips `--sp` writes when `CSS.supports('animation-timeline','view()')`; fallback unchanged. Unit test covers the support switch (stub `CSS.supports`). Open question 1 below applies to the scene itself.
 
-- [ ] 3.1 Regression e2e: lag 0 and no forced layout
+- [x] 3.1 Regression e2e: lag 0 and no forced layout
   - Scenarios: scroll.lag.zero, scroll.noforcedlayout, scroll.reduced
   - Files: tests/e2e/wedding-webapp.spec.ts
   - Test: `npm run test:e2e`
