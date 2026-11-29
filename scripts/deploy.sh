@@ -1,49 +1,42 @@
 #!/usr/bin/env bash
-# Publish dist/ (index.html, thiep-moi/, dang-ky/ + assets) to the gh-pages branch of the
-# GitHub repo that serves https://invitation.fiddle.vn. Only dist/ is published — data/ (SQLite,
-# guest phones/emails, original photos) and the source never leave this machine.
+# Publish the public site. GitHub Pages serves main:/docs for https://invitation.fiddle.vn, so this
+# builds into docs/, makes sure docs/CNAME and docs/.nojekyll are present, commits docs/ on main and
+# pushes origin main. Nothing else is committed or pushed. data/ (SQLite, guest phones/emails,
+# original photos) and the source never leave this machine.
 #
-#   npm run deploy            # build from data/wedding.db, then publish
-#   SKIP_BUILD=1 npm run deploy
+#   npm run deploy                 # build into docs/, then commit + push
+#   SKIP_BUILD=1 npm run deploy    # publish the docs/ that is already there
 set -euo pipefail
 
-REPO="${DEPLOY_REPO:-git@github.com:sakutara/invitation.git}"
-BRANCH="${DEPLOY_BRANCH:-gh-pages}"
-DOMAIN="${DEPLOY_DOMAIN:-invitation.fiddle.vn}"
+DOMAIN="invitation.fiddle.vn"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DIST="${WEDDING_DIST:-$ROOT/dist}"
+DOCS="$ROOT/docs"
+
+cd "$ROOT"
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" != "main" ]; then
+  echo "Refusing to deploy: current branch is '$branch', not main." >&2
+  exit 1
+fi
 
 if [ -z "${SKIP_BUILD:-}" ]; then
-  (cd "$ROOT" && npm run --silent build)
+  WEDDING_DIST=docs npm run --silent build
 fi
 
 for page in index.html thiep-moi/index.html dang-ky/index.html; do
-  [ -f "$DIST/$page" ] || { echo "Missing $DIST/$page — build failed?" >&2; exit 1; }
+  [ -f "$DOCS/$page" ] || { echo "Missing $DOCS/$page — build failed?" >&2; exit 1; }
 done
 
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+printf '%s\n' "$DOMAIN" > "$DOCS/CNAME"
+: > "$DOCS/.nojekyll"
 
-# Reuse the published branch's history when it exists, otherwise start an orphan branch.
-if git ls-remote --exit-code --heads "$REPO" "$BRANCH" >/dev/null 2>&1; then
-  git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$WORK/site"
-else
-  git init --quiet "$WORK/site"
-  git -C "$WORK/site" checkout --quiet --orphan "$BRANCH"
-  git -C "$WORK/site" remote add origin "$REPO"
-fi
-
-# Mirror dist/ into the checkout (deleting files that no longer exist), keeping .git.
-rsync -a --delete --exclude '.git' "$DIST/" "$WORK/site/"
-printf '%s\n' "$DOMAIN" > "$WORK/site/CNAME"
-touch "$WORK/site/.nojekyll"
-
-cd "$WORK/site"
-git add -A
-if git diff --cached --quiet; then
+git add -A -- docs
+if git diff --cached --quiet -- docs; then
   echo "Nothing changed — https://$DOMAIN is already up to date."
   exit 0
 fi
-git commit --quiet -m "Deploy $(date '+%Y-%m-%d %H:%M:%S')"
-git push --quiet origin "HEAD:$BRANCH"
+
+# Pathspec commit: only docs/ goes in, even if other files are staged.
+git commit --quiet -m "deploy: publish docs $(date '+%Y-%m-%d %H:%M:%S')" -- docs
+git push --quiet origin main
 echo "Published to https://$DOMAIN (GitHub Pages needs ~1 minute to update)."
