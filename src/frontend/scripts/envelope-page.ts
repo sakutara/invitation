@@ -1,6 +1,7 @@
-/** Shared runtime of the envelope pages (index.html, thiep-moi/): scroll scenes, wax-seal tap, countdown, music. */
+/** Shared runtime of the envelope pages (index.html, thiep-moi/): scroll scenes, wax-seal tap, countdown, music, scroll hint. */
 import { initScrollScenes, scrollSceneTo } from './scroll-scene';
 import { initMusic } from './music';
+import { initScrollHint } from './scroll-hint';
 
 /** d/h/m/s left until `target` (all zero once it has passed). */
 export function countdownParts(target: number, now: number): { days: number; hours: number; minutes: number; seconds: number; done: boolean } {
@@ -33,7 +34,7 @@ export function initCountdown(doc: Document = document, now: () => number = Date
 /** Tapping the wax seal scrolls the envelope scene to its opened state (both sheets out, ready to read). */
 export function initEnvelope(doc: Document = document): void {
   const scene = doc.querySelector<HTMLElement>('[data-scroll-scene]');
-  doc.querySelector('[data-role="open-envelope"]')?.addEventListener('click', () => scene && scrollSceneTo(scene, 0.8,doc.defaultView ?? window));
+  doc.querySelector('[data-role="open-envelope"]')?.addEventListener('click', () => scene && scrollSceneTo(scene, 0.96, doc.defaultView ?? window));
 }
 
 export function initEnvelopePage(doc: Document = document): void {
@@ -41,4 +42,5 @@ export function initEnvelopePage(doc: Document = document): void {
   initEnvelope(doc);
   initCountdown(doc);
   initMusic(doc);
+  initScrollHint(doc, doc.defaultView ?? window);
 }

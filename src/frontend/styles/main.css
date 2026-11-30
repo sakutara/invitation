@@ -318,7 +318,7 @@ html:has(.page-rsvp), body.page-rsvp { height: 100%; overflow: hidden; }
 
 .envelope-scene {
   --cover: 0; --stage: 0; --flap: 0; --rise: 0; --fan: 0; --read: 0;
-  position: relative; height: 680vh; height: 680svh;
+  position: relative; height: 578vh; height: 578svh;
   background: radial-gradient(ellipse at 50% 42%, #FBFAF5, var(--color-paper) 45%, #E4E7E2);
 }
 .envelope-scene__sticky { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; isolation: isolate; background: inherit; }
@@ -519,11 +519,6 @@ button.vinyl:focus-visible { outline: 3px solid var(--color-sky-blue); outline-o
 .envelope-cover__hint { position: absolute; inset: auto 0 7%; display: grid; justify-items: center; gap: 4px; text-align: center; font: 600 0.72rem var(--font-body); letter-spacing: 0.3em; padding-left: 0.3em; text-transform: uppercase; opacity: calc(0.85 - var(--cover) * 3); }
 .envelope-cover__hint span { font-size: 1.4rem; line-height: 1; animation: hint-bob 1.6s ease-in-out infinite; }
 @keyframes hint-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
-
-  position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 60;
-  width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
-  background: var(--color-paper); box-shadow: 0 10px 24px -10px rgba(9, 19, 38, 0.6), inset 0 0 0 1.5px var(--color-rule);
-}
 
 /* Content rising with scroll (--sp from data-scroll-progress, staggered by --d) */
 .rise { --t: clamp(0, calc((var(--sp, 1) - var(--d, 0)) * 3), 1); opacity: var(--t); transform: translate3d(0, calc((1 - var(--t)) * 32px), 0); }
@@ -741,6 +736,22 @@ button.vinyl:focus-visible { outline: 3px solid var(--color-sky-blue); outline-o
 .story, .rsvp-cta__note, .closing-card__note { text-wrap: pretty; }
 .pc-venue, .event__venue, .event__address, .family__address, .env-sheet .pc-address { text-wrap: balance; }
 
+/* ---------- "More below" hint (scripts/scroll-hint.ts) ---------- */
+.scroll-hint {
+  position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 60;
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; pointer-events: none; color: var(--color-wine);
+  background: var(--color-paper); box-shadow: 0 6px 16px -6px rgba(9, 19, 38, 0.6), inset 0 0 0 1.5px var(--color-rule);
+  transition: opacity 0.3s, visibility 0.3s, translate 0.3s;
+}
+.scroll-hint::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--color-paper); animation: scroll-hint-ring 1.6s ease-out infinite; }
+.scroll-hint svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; animation: scroll-hint-bob 1.6s ease-in-out infinite; }
+.scroll-hint path:last-child { animation: scroll-hint-blink 1.6s ease-in-out infinite; }
+.scroll-hint.is-hidden { opacity: 0; visibility: hidden; translate: 0 10px; }
+.scroll-hint.is-hidden::after, .scroll-hint.is-hidden svg, .scroll-hint.is-hidden path { animation-play-state: paused; }
+@keyframes scroll-hint-bob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+@keyframes scroll-hint-blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes scroll-hint-ring { 0% { transform: scale(1); opacity: 0.9; } 80%, 100% { transform: scale(1.7); opacity: 0; } }
+
 /* ---------- Scroll reveal ---------- */
 .reveal { opacity: 0; transform: translate3d(0, 28px, 0); transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out); }
 .reveal.is-visible { opacity: 1; transform: none; }
@@ -755,6 +766,8 @@ button.vinyl:focus-visible { outline: 3px solid var(--color-sky-blue); outline-o
   .envelope-scene { height: auto; }
   .envelope-scene__sticky { position: relative; }
   .envelope-cover__hint span { animation: none; }
+  .scroll-hint { transition: none; }
+  .scroll-hint::after, .scroll-hint svg, .scroll-hint path { animation: none; }
 }
 
 [hidden] { display: none !important; }

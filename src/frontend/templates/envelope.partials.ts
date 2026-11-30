@@ -391,7 +391,7 @@ export function rsvpCtaSection(config: WeddingConfig, linkAttrs = ''): string {
     ${floralSpray('reply-section__floral reply-section__floral--l')}${floralSpray('reply-section__floral reply-section__floral--r', '', 'h')}
     <div class="container reply-wrap">
       ${letterEnvelope(card, inv.monogram, 'reply')}
-      <div id="closing" class="closing-card closing-note rise" style="--d:.55">${closingCard(config)}</div>
+      <div id="closing" class="closing-card closing-note">${closingCard(config)}</div>
     </div>
   </section>`;
 }

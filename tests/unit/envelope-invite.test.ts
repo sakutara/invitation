@@ -52,10 +52,10 @@ describe('scroll scene math', () => {
     expect(at(0.3)).toMatchObject({ flap: 1, fan: 0 });
     expect(at(0.3).rise).toBeGreaterThan(0);
     expect(at(0.3).rise).toBeLessThan(1);
-    expect(at(0.6)).toMatchObject({ rise: 1, fan: 1 });
-    expect(at(0.6).read).toBeGreaterThan(0);
-    expect(at(0.6).read).toBeLessThan(1);
-    expect(at(0.8)).toEqual(Object.fromEntries(Object.keys(ENVELOPE_PHASES).map((k) => [k, 1])));
+    expect(at(0.7)).toMatchObject({ rise: 1, fan: 1 });
+    expect(at(0.7).read).toBeGreaterThan(0);
+    expect(at(0.7).read).toBeLessThan(1);
+    expect(at(0.88)).toEqual(Object.fromEntries(Object.keys(ENVELOPE_PHASES).map((k) => [k, 1])));
     expect(at(1)).toEqual(Object.fromEntries(Object.keys(ENVELOPE_PHASES).map((k) => [k, 1])));
   });
   it('entry progress grows as the element rises into view', () => {
@@ -139,8 +139,8 @@ describe('scroll scene', () => {
     const at = (p: number) => phaseValues(p);
     expect(at(0).cover).toBe(0);
     expect(at(1)).toEqual({ cover: 1, stage: 1, flap: 1, rise: 1, fan: 1, read: 1 });
-    // somewhere between 0 and 0.72 at least one phase is always in motion
-    for (let p = 0.005; p < 0.72; p += 0.01) {
+    // somewhere between 0 and 0.874 at least one phase is always in motion
+    for (let p = 0.005; p < 0.874; p += 0.01) {
       const v = Object.values(at(p));
       expect(v.some((x) => x > 0 && x < 1), String(p)).toBe(true);
     }

@@ -16,12 +16,12 @@ export const easeSine = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
 
 /** Envelope phases as [start, end] fractions of the scene progress. Neighbouring phases overlap, so motion never stops between them. */
 export const ENVELOPE_PHASES: Record<string, [number, number]> = {
-  cover: [0, 0.1], // closed envelope cover lifts away
-  stage: [0.02, 0.13], // the open-able envelope settles in the middle
-  flap: [0.1, 0.22], // flap swings open
-  rise: [0.2, 0.38], // both sheets slide straight up, still lying sideways, until fully out of the envelope (which sinks)
-  fan: [0.36, 0.54], // they turn upright and spread apart
-  read: [0.52, 0.72], // they come forward to be read; 0.72..1 holds the final state
+  cover: [0, 0.121], // closed envelope cover lifts away
+  stage: [0.024, 0.158], // the open-able envelope settles in the middle
+  flap: [0.121, 0.267], // flap swings open
+  rise: [0.243, 0.461], // both sheets slide straight up, still lying sideways, until fully out of the envelope (which sinks)
+  fan: [0.437, 0.655], // they turn upright and spread apart
+  read: [0.631, 0.874], // they come forward to be read; 0.874..1 holds the final state
 };
 
 /**
