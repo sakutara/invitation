@@ -1,4 +1,5 @@
 /** Reception seating zone routing + SVG floor plan (okf/invitation_and_seating_rules.md §4). */
+import { tr } from './i18n/index';
 import { resolveRelationship } from './guest-codec';
 import { normalizeSalutation } from './invitation-formatter';
 import { COLOR_TOKENS, SEATING_CANVAS, SEATING_ZONES, type HallSide, type SeatingLayout, type SeatingTable, type SeatingZone, type ZoneId } from './types';
@@ -25,9 +26,11 @@ export function mapSeating(
   const key = resolveRelationship(guest.relationship) ?? 'other';
   const zone = zones.find((z) => z.relationship === key) ?? zones.find((z) => z.relationship === 'other') ?? SEATING_ZONES[6];
   const seatCount = Math.min(20, Math.max(1, Math.trunc(Number(guest.count)) || 1));
-  const sideLabelVi = SIDE_LABELS_VI[zone.hallSide];
+  const sideLabelVi = tr(SIDE_LABELS_VI[zone.hallSide]);
   const salutation = normalizeSalutation(guest.salutation);
-  const guidance = `Ban tổ chức đã chuẩn bị ${seatCount} chỗ ngồi tại ${zone.nameVi} (${zone.tableRange}). Khi đến sảnh, ${salutation} vui lòng di chuyển theo lối đi chính về phía ${sideLabelVi}.`;
+  const guidance = tr('Ban tổ chức đã chuẩn bị {n} chỗ ngồi tại {zone} ({tables}). Khi đến sảnh, {salutation} vui lòng di chuyển theo lối đi chính về phía {side}.', {
+    n: seatCount, zone: zone.nameVi, tables: zone.tableRange, salutation, side: sideLabelVi,
+  });
   return { zoneId: zone.id, zone, color: zone.color, seatCount, sideLabelVi, guidance };
 }
 
@@ -78,13 +81,13 @@ function renderLayoutSvg(zones: SeatingZone[], layout: SeatingLayout, opts: Seat
   const { stage, aisle } = SEATING_CANVAS;
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560"${size} role="img" aria-label="Sơ đồ bàn tiệc" class="seating-map seating-map--layout">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560"${size} role="img" aria-label="${escapeXml(tr('Sơ đồ bàn tiệc'))}" class="seating-map seating-map--layout">`,
     `<rect x="0" y="0" width="600" height="560" rx="18" fill="${ivory}" stroke="${navy}" stroke-width="2"/>`,
     `<g transform="translate(${LAYOUT_OFF_X} ${LAYOUT_OFF_Y.toFixed(2)}) scale(${LAYOUT_SCALE})">`,
     `<g data-role="stage"><rect x="${stage.x}" y="${stage.y}" width="${stage.w}" height="${stage.h}" rx="14" fill="${navy}"/>` +
-      `<text x="${stage.x + stage.w / 2}" y="${stage.y + stage.h / 2 + 12}" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="${ivory}" letter-spacing="6">SÂN KHẤU</text></g>`,
+      `<text x="${stage.x + stage.w / 2}" y="${stage.y + stage.h / 2 + 12}" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="${ivory}" letter-spacing="6">${escapeXml(tr('SÂN KHẤU'))}</text></g>`,
     `<g data-role="aisle"><rect x="${aisle.x}" y="${aisle.top}" width="${aisle.w}" height="${SEATING_CANVAS.height - aisle.top}" fill="${cream}" stroke="${burgundy}" stroke-dasharray="12 10" stroke-width="2"/>` +
-      `<text x="${aisle.x + aisle.w / 2}" y="420" text-anchor="middle" font-family="sans-serif" font-size="26" fill="${burgundy}" transform="rotate(-90 ${aisle.x + aisle.w / 2} 420)">LỐI ĐI CHÍNH</text></g>`,
+      `<text x="${aisle.x + aisle.w / 2}" y="420" text-anchor="middle" font-family="sans-serif" font-size="26" fill="${burgundy}" transform="rotate(-90 ${aisle.x + aisle.w / 2} 420)">${escapeXml(tr('LỐI ĐI CHÍNH'))}</text></g>`,
   );
 
   const byZone = new Map<ZoneId, SeatingTable[]>();
@@ -179,7 +182,7 @@ function renderLayoutSvg(zones: SeatingZone[], layout: SeatingLayout, opts: Seat
       `<path data-role="route" d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${ex.toFixed(1)} ${ty.toFixed(1)} L${tx.toFixed(1)} ${ty.toFixed(1)}" fill="none" stroke="${target.color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 8"/>` +
         `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="7" fill="${navy}"/>`,
       `<g data-role="seat-badge"><rect x="${badgeX.toFixed(1)}" y="${badgeY.toFixed(1)}" width="${badgeW}" height="30" rx="15" fill="${target.color}"/>` +
-        `<text x="${(badgeX + badgeW / 2).toFixed(1)}" y="${(badgeY + 21).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">${seats} chỗ</text></g>`,
+        `<text x="${(badgeX + badgeW / 2).toFixed(1)}" y="${(badgeY + 21).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">${escapeXml(tr('{n} chỗ', { n: seats }))}</text></g>`,
     );
   }
   parts.push('</svg>');
@@ -195,12 +198,12 @@ export function renderSeatingMapSvg(zones: SeatingZone[], opts: SeatingSvgOption
   const size = opts.width ? ` width="${opts.width}" height="${opts.height ?? Math.round((opts.width * 560) / 600)}"` : '';
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560"${size} role="img" aria-label="Sơ đồ bàn tiệc" class="seating-map">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560"${size} role="img" aria-label="${escapeXml(tr('Sơ đồ bàn tiệc'))}" class="seating-map">`,
     `<rect x="0" y="0" width="600" height="560" rx="18" fill="${ivory}" stroke="${navy}" stroke-width="2"/>`,
     `<g data-role="stage"><rect x="150" y="18" width="300" height="62" rx="10" fill="${navy}"/>` +
-      `<text x="300" y="56" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="${ivory}" letter-spacing="3">SÂN KHẤU</text></g>`,
+      `<text x="300" y="56" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="${ivory}" letter-spacing="3">${escapeXml(tr('SÂN KHẤU'))}</text></g>`,
     `<g data-role="aisle"><rect x="278" y="88" width="44" height="366" fill="${cream}" stroke="${burgundy}" stroke-dasharray="6 6" stroke-width="1.5"/>` +
-      `<text x="300" y="260" text-anchor="middle" font-family="sans-serif" font-size="12" fill="${burgundy}" transform="rotate(-90 300 260)">LỐI ĐI CHÍNH</text></g>`,
+      `<text x="300" y="260" text-anchor="middle" font-family="sans-serif" font-size="12" fill="${burgundy}" transform="rotate(-90 300 260)">${escapeXml(tr('LỐI ĐI CHÍNH'))}</text></g>`,
   );
   const target = zones.find((z) => z.id === opts.zoneId);
   for (const z of zones) {
@@ -226,7 +229,7 @@ export function renderSeatingMapSvg(zones: SeatingZone[], opts: SeatingSvgOption
         circles +
         (hi
           ? `<g data-role="seat-badge"><rect x="${x + w - 74}" y="${y - 14}" width="70" height="28" rx="14" fill="${z.color}"/>` +
-            `<text x="${x + w - 39}" y="${y + 5}" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">${opts.seatCount ?? 1} chỗ</text></g>`
+            `<text x="${x + w - 39}" y="${y + 5}" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">${escapeXml(tr('{n} chỗ', { n: opts.seatCount ?? 1 }))}</text></g>`
           : '') +
         `</g>`,
     );

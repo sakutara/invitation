@@ -4,6 +4,7 @@ import { SUBPAGE_ROOT } from '../../shared/routes';
 import { isValidVnPhone, normalizeVnPhone } from '../../shared/phone-normalizer';
 import { resolveRelationship } from '../../shared/guest-codec';
 import { RELATIONSHIP_GROUPS, type RsvpFormConfig, type RsvpSubmission } from '../../shared/types';
+import { tr } from '../../shared/i18n/index';
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 export type RsvpField = 'fullName' | 'phone' | 'relationship' | 'attendees';
@@ -17,13 +18,13 @@ export interface RsvpValidation {
 export function validateRsvp(v: Record<RsvpField, string>): RsvpValidation {
   const errors: RsvpValidation['errors'] = {};
   const fullName = String(v.fullName ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
-  if (fullName.length < 2) errors.fullName = 'Vui lòng nhập họ và tên.';
-  if (!isValidVnPhone(v.phone)) errors.phone = 'Số điện thoại Việt Nam chưa hợp lệ (VD: 0905 123 456).';
+  if (fullName.length < 2) errors.fullName = tr('Vui lòng nhập họ và tên.');
+  if (!isValidVnPhone(v.phone)) errors.phone = tr('Số điện thoại Việt Nam chưa hợp lệ (VD: 0905 123 456).');
   const rel = resolveRelationship(v.relationship);
-  if (!v.relationship || !rel) errors.relationship = 'Vui lòng chọn mối quan hệ.';
+  if (!v.relationship || !rel) errors.relationship = tr('Vui lòng chọn mối quan hệ.');
   const raw = String(v.attendees ?? '').trim();
   const attendees = Number(raw);
-  if (!/^\d+$/.test(raw) || attendees < 1 || attendees > 20) errors.attendees = 'Số người từ 1 đến 20.';
+  if (!/^\d+$/.test(raw) || attendees < 1 || attendees > 20) errors.attendees = tr('Số người từ 1 đến 20.');
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -33,7 +34,7 @@ export function validateRsvp(v: Record<RsvpField, string>): RsvpValidation {
 }
 
 export async function submitRsvp(webhookUrl: string, sub: RsvpSubmission, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<{ operation: 'INSERTED' | 'UPDATED' }> {
-  if (!webhookUrl) throw new Error('Chưa cấu hình địa chỉ nhận đăng ký.');
+  if (!webhookUrl) throw new Error(tr('Chưa cấu hình địa chỉ nhận đăng ký.'));
   const res = await fetchImpl(webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -42,7 +43,7 @@ export async function submitRsvp(webhookUrl: string, sub: RsvpSubmission, fetchI
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as { ok: boolean; operation?: 'INSERTED' | 'UPDATED'; error?: string };
-  if (!data.ok) throw new Error(data.error ?? 'Không gửi được đăng ký');
+  if (!data.ok) throw new Error(data.error ?? tr('Không gửi được đăng ký'));
   return { operation: data.operation ?? 'INSERTED' };
 }
 
@@ -108,7 +109,7 @@ export function initRsvpPage(doc: Document = document, opts: RsvpPageOptions = {
       return;
     }
     button.disabled = true;
-    button.textContent = 'Đang gửi…';
+    button.textContent = tr('Đang gửi…');
     try {
       const gform = parseGform(form.dataset.gform);
       const { operation } = gform
@@ -119,24 +120,24 @@ export function initRsvpPage(doc: Document = document, opts: RsvpPageOptions = {
       thanks.hidden = false;
       thanks.querySelector('.rsvp__thanks-text')!.textContent =
         operation === 'UPDATED'
-          ? `${result.submission.fullName} ơi, thông tin đăng ký của bạn đã được cập nhật (${result.submission.attendees} người).`
-          : `${result.submission.fullName} ơi, gia đình đã nhận được xác nhận ${result.submission.attendees} người tham dự.`;
+          ? tr('{name} ơi, thông tin đăng ký của bạn đã được cập nhật ({n} người).', { name: result.submission.fullName, n: result.submission.attendees })
+          : tr('{name} ơi, gia đình đã nhận được xác nhận {n} người tham dự.', { name: result.submission.fullName, n: result.submission.attendees });
       thanks.focus();
       const countdown = thanks.querySelector('.rsvp__countdown');
       let left = Math.ceil(delay / 1000);
-      if (countdown) countdown.textContent = `Tự động quay về trang báo hỉ sau ${left} giây…`;
+      if (countdown) countdown.textContent = tr('Tự động quay về trang báo hỉ sau {s} giây…', { s: left });
       const tick = setInterval(() => {
         left -= 1;
-        if (countdown && left > 0) countdown.textContent = `Tự động quay về trang báo hỉ sau ${left} giây…`;
+        if (countdown && left > 0) countdown.textContent = tr('Tự động quay về trang báo hỉ sau {s} giây…', { s: left });
       }, 1000);
       setTimeout(() => {
         clearInterval(tick);
         navigate(SUBPAGE_ROOT);
       }, delay);
     } catch (e) {
-      message.textContent = `Chưa gửi được: ${(e as Error).message}. Vui lòng thử lại.`;
+      message.textContent = tr('Chưa gửi được: {error}. Vui lòng thử lại.', { error: (e as Error).message });
       button.disabled = false;
-      button.textContent = 'Gửi xác nhận';
+      button.textContent = tr('Gửi xác nhận');
     }
   });
 }

@@ -2,6 +2,20 @@
 <html lang="vi" class="no-js">
 <head>
 <meta charset="utf-8">
+<style>html[data-lang-pending] body{visibility:hidden}</style>
+<script data-lang-script>(function(c,d){
+function norm(v){v=String(v||'').toLowerCase().split(/[-_]/)[0];return c.langs.indexOf(v)<0?null:v}
+var fromUrl=norm(new URLSearchParams(location.search).get(c.param)),stored=null;
+try{if(fromUrl)localStorage.setItem(c.key,fromUrl);stored=norm(localStorage.getItem(c.key))}catch(e){}
+var lang=fromUrl||stored||c.def;
+d.documentElement.lang=c.html[lang];
+if(lang!==c.def)d.documentElement.setAttribute('data-lang-pending',lang);
+d.addEventListener('click',function(e){
+var b=e.target.closest&&e.target.closest('[data-set-lang]');if(!b)return;
+var next=b.getAttribute('data-set-lang');if(next===lang)return;
+try{localStorage.setItem(c.key,next)}catch(err){}
+var u=new URL(location.href);u.searchParams.set(c.param,next);location.replace(u.href)});
+})({"langs":["vi","en"],"html":{"vi":"vi","en":"en"},"param":"lang","key":"wedding-lang","def":"vi"},document)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hoàng Trung &amp; Bảo Châu · Báo hỉ</title>
 <meta name="description" content="Trân trọng báo tin lễ thành hôn — Chủ Nhật, 17/01/2027">
@@ -240,5 +254,236 @@
 </main>
 <footer class="site-footer">Hoàng Trung &amp; Bảo Châu · 17/01/2027</footer>
 <script type="application/json" id="music-data">[{"title":"If you Love Me for Me- Barbie as the Princess and the Pauper w Lyrics","src":"assets/music/track-984d468f.mp3"}]</script>
+<div class="lang-switch" role="group" aria-label="Chọn ngôn ngữ"><button type="button" class="lang-switch__btn" data-set-lang="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button><button type="button" class="lang-switch__btn" data-set-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div>
+<template data-lang-body="en" data-title="Hoàng Trung &amp; Bảo Châu · Wedding announcement" data-description="We joyfully announce — Sunday, 17/01/2027">
+<main>
+
+  <section id="envelope" class="envelope-scene" data-scroll-scene aria-label="Wedding announcement">
+    <div class="envelope-scene__sticky">
+      <div class="scene">
+        <span class="floral scene__floral scene__floral--tl" aria-hidden="true"><span class="floral__img floral__img--v"></span></span><span class="floral scene__blossom" aria-hidden="true"><span class="floral__img floral__img--h"></span></span>
+        <div class="env-part envelope__back"></div>
+        <svg class="env-part envelope__flap" viewBox="0 0 400 184" preserveAspectRatio="none" aria-hidden="true">
+<path class="flap__shape" d="M0 0 H400 L200 180 Z"/>
+<path class="flap__edge" d="M0 0 L200 180 L400 0"/></svg>
+        <button class="vinyl" type="button" data-role="music-toggle" aria-label="Music on / off" aria-pressed="false">
+          <span class="vinyl__disc"><span class="vinyl__label"><span class="vinyl__mono">T&amp;C</span></span></span>
+          <svg class="vinyl__waves" viewBox="0 0 120 120" aria-hidden="true"><path d="M70 30a34 34 0 0 1 0 60"/><path d="M80 18a50 50 0 0 1 0 84"/><path d="M90 6a66 66 0 0 1 0 108"/></svg>
+        </button>
+        <article class="env-sheet env-sheet--photo letter-card" aria-label="Wedding photo">
+          <div class="env-sheet__paper">
+            <figure class="letter-card__arch">
+              <span class="letter-card__title script">Save the Date</span>
+              <img src="assets/images/photo-cd575515/photo-cd575515-md.jpg" alt="Hoàng Trung &amp; Bảo Châu" width="1024" height="1280" decoding="async">
+            </figure>
+            <p class="letter-card__names">Hoàng Trung <span class="script">&amp;</span> Bảo Châu</p>
+          </div>
+        </article>
+        <article class="env-sheet env-sheet--letter env-sheet--announce paper-card paper-card--main" aria-label="Wedding announcement">
+        <div class="env-sheet__paper">
+          <span class="floral paper-card__floral paper-card__floral--bl" aria-hidden="true"><span class="floral__img floral__img--none"></span></span>
+          <p class="pc-caps">We joyfully announce</p>
+          <p class="pc-caps pc-caps--sm">our wedding</p>
+          <p class="pc-names script">Hoàng Trung<span class="pc-names__amp">&amp;</span>Bảo Châu</p>
+          <p class="pc-caps pc-caps--sm">The wedding banquet will be held at</p>
+          <p class="pc-venue">White Lotus Hue Wedding &amp; Convention Center</p>
+          <p class="pc-address"><span class="keep">Opera Hall,</span> <span class="keep">4th floor</span><br><span class="keep">05 – 07 Hoàng Hoa Thám,</span> <span class="keep">Thuận Hóa,</span> <span class="keep">Hue City</span></p>
+          <div class="pc-when">
+        <div class="pc-when__cell"><span class="pc-when__label">At</span><b class="pc-when__value">17:00</b></div>
+        <div class="pc-when__cell"><span class="pc-when__label pc-when__label--accent">Sunday</span><b class="pc-when__value">17.01.2027</b></div>
+      </div>
+          <p class="pc-lunar">Lunar calendar: day 10 of month 12, year Bính Ngọ</p>
+          <p class="pc-presence script">Two hearts, one home</p>
+        </div>
+      </article>
+        <svg class="env-part envelope__pocket" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true">
+<path class="pocket__shape" d="M0 0 L200 174 L400 0 V280 H0 Z"/>
+<path class="pocket__fold" d="M0 280 L178 162 M400 280 L222 162"/>
+<path class="pocket__edge" d="M0 0 L200 174 L400 0"/></svg>
+        <div class="env-part envelope__front">
+          <span class="heart-seal envelope__seal" aria-hidden="true"><svg viewBox="0 0 100 96">
+<defs><radialGradient id="hs-env" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#B8475A"/><stop offset=".45" stop-color="#8A2333"/><stop offset="1" stop-color="#4E0F1A"/></radialGradient></defs>
+<path d="M50 94C42 92 26 82 14 68C3 55 -1 42 2 28C5 13 17 3 31 3C40 3 46 7 50 12C54 7 60 3 69 3C83 3 95 13 98 28C101 42 97 55 86 68C74 82 58 92 50 94Z" fill="#5A1220" opacity=".35"/>
+<path d="M50 90C44 85 30 76 19 64C8 52 3 41 5 29C7 16 17 7 30 7C39 7 46 12 50 19C54 12 61 7 70 7C83 7 93 16 95 29C97 41 92 52 81 64C70 76 56 85 50 90Z" fill="url(#hs-env)"/>
+<path d="M50 80C40 72 29 64 21 54C14 45 12 37 14 29C16 20 23 15 31 15C39 15 45 20 50 28C55 20 61 15 69 15C77 15 84 20 86 29C88 37 86 45 79 54C71 64 60 72 50 80Z" fill="none" stroke="#3E0A14" stroke-opacity=".45" stroke-width="2.2"/>
+<path d="M50 80C40 72 29 64 21 54C14 45 12 37 14 29C16 20 23 15 31 15C39 15 45 20 50 28C55 20 61 15 69 15C77 15 84 20 86 29C88 37 86 45 79 54C71 64 60 72 50 80Z" fill="none" stroke="#F6C9D1" stroke-opacity=".28" stroke-width="1" transform="translate(-.8 -1)"/>
+<path d="M24 22C28 17 34 15 39 17" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>
+</svg><span class="heart-seal__mono">T&amp;C</span></span>
+        </div>
+      </div>
+
+      <div class="envelope-cover">
+        <div class="envelope-cover__paper"></div>
+        <svg class="envelope-cover__folds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 L50 61 L100 100"/></svg><svg class="envelope-cover__flap" viewBox="0 0 100 65" preserveAspectRatio="none" aria-hidden="true">
+<path class="flap__shape" d="M0 0 H100 V38 L50 65 L0 38 Z"/>
+<path class="flap__edge" d="M0 38 L50 65 L100 38"/></svg>
+        <div class="envelope-cover__text">
+          <span class="envelope-cover__eyebrow">A joyful invitation from</span>
+          <h1 class="envelope-cover__names"><span>Hoàng Trung</span><span class="envelope-cover__amp script">&amp;</span><span>Bảo Châu</span></h1>
+        </div>
+        <span class="floral envelope-cover__floral envelope-cover__floral--l" aria-hidden="true"><span class="floral__img floral__img--none"></span></span><span class="floral envelope-cover__floral envelope-cover__floral--r" aria-hidden="true"><span class="floral__img floral__img--h"></span></span>
+        <button class="envelope-cover__seal" type="button" data-role="open-envelope" aria-label="Open the invitation"><span class="heart-seal " aria-hidden="true"><svg viewBox="0 0 100 96">
+<defs><radialGradient id="hs-cover" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#B8475A"/><stop offset=".45" stop-color="#8A2333"/><stop offset="1" stop-color="#4E0F1A"/></radialGradient></defs>
+<path d="M50 94C42 92 26 82 14 68C3 55 -1 42 2 28C5 13 17 3 31 3C40 3 46 7 50 12C54 7 60 3 69 3C83 3 95 13 98 28C101 42 97 55 86 68C74 82 58 92 50 94Z" fill="#5A1220" opacity=".35"/>
+<path d="M50 90C44 85 30 76 19 64C8 52 3 41 5 29C7 16 17 7 30 7C39 7 46 12 50 19C54 12 61 7 70 7C83 7 93 16 95 29C97 41 92 52 81 64C70 76 56 85 50 90Z" fill="url(#hs-cover)"/>
+<path d="M50 80C40 72 29 64 21 54C14 45 12 37 14 29C16 20 23 15 31 15C39 15 45 20 50 28C55 20 61 15 69 15C77 15 84 20 86 29C88 37 86 45 79 54C71 64 60 72 50 80Z" fill="none" stroke="#3E0A14" stroke-opacity=".45" stroke-width="2.2"/>
+<path d="M50 80C40 72 29 64 21 54C14 45 12 37 14 29C16 20 23 15 31 15C39 15 45 20 50 28C55 20 61 15 69 15C77 15 84 20 86 29C88 37 86 45 79 54C71 64 60 72 50 80Z" fill="none" stroke="#F6C9D1" stroke-opacity=".28" stroke-width="1" transform="translate(-.8 -1)"/>
+<path d="M24 22C28 17 34 15 39 17" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>
+</svg><span class="heart-seal__mono">T&amp;C</span></span></button>
+        <p class="envelope-cover__hint">Scroll down to open<span aria-hidden="true">⌄</span></p>
+      </div>
+    </div>
+  </section>
+<div class="page-paper">
+
+  <section id="schedule" class="section schedule-section" data-scroll-progress data-scroll-span="1.1">
+    <span class="floral parallax__ornament parallax__ornament--tl" data-parallax-speed="-0.15" aria-hidden="true"><span class="floral__img floral__img--v"></span></span>
+    <div class="container schedule">
+      <div class="schedule__list">
+        <span class="eyebrow rise" style="--d:.04">Schedule</span>
+        <h2 class="section-title rise" style="--d:.08">Our Big Day</h2>
+        <div class="events"><article class="event sched-item rise" style="--d:0.12">
+          <p class="sched-item__time">09:30</p>
+          <div class="sched-item__body">
+            <h3 class="sched-item__title script">Wedding Ceremony</h3>
+            <p class="event__date">Sunday, 17/01/2027</p>
+            <p class="sched-item__lunar">Lunar calendar: day 10 of month 12, year Bính Ngọ</p>
+            <p class="event__venue"><span class="keep">Bride&#39;s family home</span></p>
+            <p class="event__address"><span class="keep">10B/25 Hai Bà Trưng,</span> <span class="keep">Thuận Hóa,</span> <span class="keep">Hue City</span></p>
+            
+          </div>
+        </article><article class="event sched-item rise" style="--d:0.22">
+          <p class="sched-item__time">17:00</p>
+          <div class="sched-item__body">
+            <h3 class="sched-item__title script">Wedding Party</h3>
+            <p class="event__date">Sunday, 17/01/2027</p>
+            <p class="sched-item__lunar">Lunar calendar: day 10 of month 12, year Bính Ngọ</p>
+            <p class="event__venue"><span class="keep">White Lotus Hue Wedding &amp; Convention Center</span><br><span class="keep">Opera Hall,</span> <span class="keep">4th floor</span></p>
+            <p class="event__address"><span class="keep">05 – 07 Hoàng Hoa Thám,</span> <span class="keep">Thuận Hóa,</span> <span class="keep">Hue City</span></p>
+            
+          </div>
+        </article></div>
+      </div>
+      <div class="schedule__combo">
+        <div id="calendar" class="schedule__calendar" data-scroll-progress data-scroll-span="0.85">
+          <div class="calendar">
+  <p class="calendar__title"><span class="script">Our Wedding Day</span></p>
+  <div class="calendar__page">
+    <span class="calendar__rings" aria-hidden="true"></span>
+    <p class="calendar__month">January 2027</p>
+    <div class="calendar__grid" role="grid" aria-label="Calendar for January 2027, wedding day 17">
+      <span class="calendar__wd">Mo</span><span class="calendar__wd">Tu</span><span class="calendar__wd">We</span><span class="calendar__wd">Th</span><span class="calendar__wd">Fr</span><span class="calendar__wd">Sa</span><span class="calendar__wd">Su</span>
+      <span class="calendar__cell calendar__cell--empty"></span><span class="calendar__cell calendar__cell--empty"></span><span class="calendar__cell calendar__cell--empty"></span><span class="calendar__cell calendar__cell--empty"></span><span class="calendar__cell">1</span><span class="calendar__cell">2</span><span class="calendar__cell">3</span><span class="calendar__cell">4</span><span class="calendar__cell">5</span><span class="calendar__cell">6</span><span class="calendar__cell">7</span><span class="calendar__cell">8</span><span class="calendar__cell">9</span><span class="calendar__cell">10</span><span class="calendar__cell">11</span><span class="calendar__cell">12</span><span class="calendar__cell">13</span><span class="calendar__cell">14</span><span class="calendar__cell">15</span><span class="calendar__cell">16</span><span class="calendar__cell calendar__cell--day" aria-current="date">17<svg class="calendar__heart" viewBox="0 0 100 96" aria-hidden="true"><path d="M50 86 C22 66 6 50 8 31 C10 15 24 8 36 11 C44 13 49 19 50 26 C52 17 59 10 69 10 C83 10 93 22 91 37 C89 55 72 70 50 86 Z" pathLength="1"/></svg></span><span class="calendar__cell">18</span><span class="calendar__cell">19</span><span class="calendar__cell">20</span><span class="calendar__cell">21</span><span class="calendar__cell">22</span><span class="calendar__cell">23</span><span class="calendar__cell">24</span><span class="calendar__cell">25</span><span class="calendar__cell">26</span><span class="calendar__cell">27</span><span class="calendar__cell">28</span><span class="calendar__cell">29</span><span class="calendar__cell">30</span><span class="calendar__cell">31</span>
+    </div>
+    <p class="calendar__time">Sunday</p>
+  </div>
+</div>
+          <div class="calendar__actions">
+            <a class="btn btn--ghost btn--ink" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Wedding+Party+%C2%B7+Ho%C3%A0ng+Trung+%26+B%E1%BA%A3o+Ch%C3%A2u&amp;dates=20270117T100000Z%2F20270117T130000Z&amp;location=White+Lotus+Hue+Wedding+%26+Convention+Center%2C+Opera+Hall%2C+4th+floor%2C+05+%E2%80%93+07+Ho%C3%A0ng+Hoa+Th%C3%A1m%2C+Thu%E1%BA%ADn+H%C3%B3a%2C+Hue+City" target="_blank" rel="noopener">Google Calendar</a>
+          </div>
+        </div>
+        <figure class="schedule__photo photo-print">
+          <span class="photo-print__tape photo-print__tape--l" aria-hidden="true"></span>
+          <div class="photo-print__frame"><img src="assets/images/photo-80946e6d/photo-80946e6d-sm.jpg" alt="" width="640" height="800" loading="lazy" decoding="async"></div>
+        </figure>
+        <span class="floral schedule__flower" aria-hidden="true"><span class="floral__img floral__img--none"></span></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="family" class="section family-section" data-scroll-progress data-scroll-span="1.2">
+    <div class="container">
+      <span class="eyebrow rise" style="--d:0">Our Families</span>
+      <h2 class="section-title rise" style="--d:.05">Both Families</h2>
+      <div class="families">
+        <article class="stamp stamp--groom family family--groom">
+          <div class="stamp__paper">
+            <div class="stamp__art"><span class="stamp__side script">Groom&#39;s Family</span></div>
+            <span class="family__side">Groom&#39;s Family</span>
+            <p class="family__parents">Mr. Lê Văn Lâm<br>Mrs. Trương Thị Ngọc Hạnh</p>
+            <p class="family__address"><span class="keep">Thống Nhất,</span> <span class="keep">Đồng Nai City</span></p>
+            <p class="family__child">Groom Hoàng Trung</p>
+          </div>
+        </article>
+        <span class="floral families__blossom families__blossom--a" aria-hidden="true"><span class="floral__img floral__img--h"></span></span>
+        <span class="floral families__blossom families__blossom--b" aria-hidden="true"><span class="floral__img floral__img--h"></span></span>
+        <article class="stamp stamp--bride family family--bride">
+          <div class="stamp__paper">
+            <div class="stamp__art"><span class="stamp__side script">Bride&#39;s Family</span></div>
+            <span class="family__side">Bride&#39;s Family</span>
+            <p class="family__parents">Mr. Hồ Quang Chính<br>Mrs. Đặng Thị Thuận An</p>
+            <p class="family__address"><span class="keep">Thuận Hóa,</span> <span class="keep">Hue City</span></p>
+            <p class="family__child">Bride Bảo Châu</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="story" class="section story-section parallax" data-scroll-progress data-scroll-span="1">
+    <div class="parallax__layer story-section__bg" data-parallax-speed="0.25"><picture><source type="image/webp" srcset="assets/images/photo-dcdf05a1/photo-dcdf05a1-sm.webp 640w, assets/images/photo-dcdf05a1/photo-dcdf05a1-md.webp 1024w, assets/images/photo-dcdf05a1/photo-dcdf05a1-lg.webp 1440w, assets/images/photo-dcdf05a1/photo-dcdf05a1-fhd.webp 1920w" sizes="100vw"><img src="assets/images/photo-dcdf05a1/photo-dcdf05a1-md.jpg" srcset="assets/images/photo-dcdf05a1/photo-dcdf05a1-sm.jpg 640w, assets/images/photo-dcdf05a1/photo-dcdf05a1-md.jpg 1024w, assets/images/photo-dcdf05a1/photo-dcdf05a1-lg.jpg 1440w, assets/images/photo-dcdf05a1/photo-dcdf05a1-fhd.jpg 1920w" sizes="100vw" width="1024" height="1280" alt="" loading="lazy" decoding="async"></picture></div>
+    <span class="floral parallax__ornament parallax__ornament--br" data-parallax-speed="-0.15" aria-hidden="true"><span class="floral__img floral__img--h"></span></span>
+    <div class="container story-wrap" data-parallax-speed="0">
+      <span class="eyebrow rise" style="--d:0">Our story</span>
+      <h2 class="section-title script story-title rise" style="--d:.05">How It All Began</h2>
+      <p class="story rise" style="--d:.12">From two strangers to soulmates, from walking side by side to a little family of our own. Thank you, time, for bringing us together, and thank you for always being each other&#39;s peaceful harbour in this wide world. A new journey begins today.</p>
+    </div>
+    <div id="gallery" class="container gallery-wrap"><section class="gallery" aria-roledescription="carousel" aria-label="Wedding album" data-gallery data-count="7"><div class="gallery__stage"><figure class="gallery__item" role="group" aria-roledescription="slide" aria-label="Photo 1 / 7" data-index="0"><a class="gallery__open" href="assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.jpg" aria-label="View larger photo 1" tabindex="0"><span class="gallery__print" style="aspect-ratio: 640 / 427; --ar: 1.4988"><picture><source type="image/webp" srcset="assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.webp 640w, assets/images/photo-1ecd5b58/photo-1ecd5b58-md.webp 1024w, assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.webp 1440w, assets/images/photo-1ecd5b58/photo-1ecd5b58-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.jpg" srcset="assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.jpg 640w, assets/images/photo-1ecd5b58/photo-1ecd5b58-md.jpg 1024w, assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.jpg 1440w, assets/images/photo-1ecd5b58/photo-1ecd5b58-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="427" alt="" fetchpriority="high"></picture></span></a></figure><figure class="gallery__item gallery__item--portrait" role="group" aria-roledescription="slide" aria-label="Photo 2 / 7" data-index="1" aria-hidden="true"><a class="gallery__open" href="assets/images/photo-df074b75/photo-df074b75-lg.jpg" aria-label="View larger photo 2" tabindex="-1"><span class="gallery__print" style="aspect-ratio: 640 / 960; --ar: 0.6667"><picture><source type="image/webp" srcset="assets/images/photo-df074b75/photo-df074b75-sm.webp 640w, assets/images/photo-df074b75/photo-df074b75-md.webp 1024w, assets/images/photo-df074b75/photo-df074b75-lg.webp 1440w, assets/images/photo-df074b75/photo-df074b75-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-df074b75/photo-df074b75-sm.jpg" srcset="assets/images/photo-df074b75/photo-df074b75-sm.jpg 640w, assets/images/photo-df074b75/photo-df074b75-md.jpg 1024w, assets/images/photo-df074b75/photo-df074b75-lg.jpg 1440w, assets/images/photo-df074b75/photo-df074b75-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="960" alt="" loading="lazy" decoding="async"></picture></span></a></figure><figure class="gallery__item gallery__item--portrait" role="group" aria-roledescription="slide" aria-label="Photo 3 / 7" data-index="2" aria-hidden="true"><a class="gallery__open" href="assets/images/photo-5d0f891b/photo-5d0f891b-lg.jpg" aria-label="View larger photo 3" tabindex="-1"><span class="gallery__print" style="aspect-ratio: 640 / 960; --ar: 0.6667"><picture><source type="image/webp" srcset="assets/images/photo-5d0f891b/photo-5d0f891b-sm.webp 640w, assets/images/photo-5d0f891b/photo-5d0f891b-md.webp 1024w, assets/images/photo-5d0f891b/photo-5d0f891b-lg.webp 1440w, assets/images/photo-5d0f891b/photo-5d0f891b-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-5d0f891b/photo-5d0f891b-sm.jpg" srcset="assets/images/photo-5d0f891b/photo-5d0f891b-sm.jpg 640w, assets/images/photo-5d0f891b/photo-5d0f891b-md.jpg 1024w, assets/images/photo-5d0f891b/photo-5d0f891b-lg.jpg 1440w, assets/images/photo-5d0f891b/photo-5d0f891b-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="960" alt="" loading="lazy" decoding="async"></picture></span></a></figure><figure class="gallery__item gallery__item--portrait" role="group" aria-roledescription="slide" aria-label="Photo 4 / 7" data-index="3" aria-hidden="true"><a class="gallery__open" href="assets/images/photo-6b816d40/photo-6b816d40-lg.jpg" aria-label="View larger photo 4" tabindex="-1"><span class="gallery__print" style="aspect-ratio: 640 / 960; --ar: 0.6667"><picture><source type="image/webp" srcset="assets/images/photo-6b816d40/photo-6b816d40-sm.webp 640w, assets/images/photo-6b816d40/photo-6b816d40-md.webp 1024w, assets/images/photo-6b816d40/photo-6b816d40-lg.webp 1440w, assets/images/photo-6b816d40/photo-6b816d40-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-6b816d40/photo-6b816d40-sm.jpg" srcset="assets/images/photo-6b816d40/photo-6b816d40-sm.jpg 640w, assets/images/photo-6b816d40/photo-6b816d40-md.jpg 1024w, assets/images/photo-6b816d40/photo-6b816d40-lg.jpg 1440w, assets/images/photo-6b816d40/photo-6b816d40-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="960" alt="" loading="lazy" decoding="async"></picture></span></a></figure><figure class="gallery__item gallery__item--portrait" role="group" aria-roledescription="slide" aria-label="Photo 5 / 7" data-index="4" aria-hidden="true"><a class="gallery__open" href="assets/images/photo-1df55690/photo-1df55690-lg.jpg" aria-label="View larger photo 5" tabindex="-1"><span class="gallery__print" style="aspect-ratio: 640 / 960; --ar: 0.6667"><picture><source type="image/webp" srcset="assets/images/photo-1df55690/photo-1df55690-sm.webp 640w, assets/images/photo-1df55690/photo-1df55690-md.webp 1024w, assets/images/photo-1df55690/photo-1df55690-lg.webp 1440w, assets/images/photo-1df55690/photo-1df55690-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-1df55690/photo-1df55690-sm.jpg" srcset="assets/images/photo-1df55690/photo-1df55690-sm.jpg 640w, assets/images/photo-1df55690/photo-1df55690-md.jpg 1024w, assets/images/photo-1df55690/photo-1df55690-lg.jpg 1440w, assets/images/photo-1df55690/photo-1df55690-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="960" alt="" loading="lazy" decoding="async"></picture></span></a></figure><figure class="gallery__item" role="group" aria-roledescription="slide" aria-label="Photo 6 / 7" data-index="5" aria-hidden="true"><a class="gallery__open" href="assets/images/photo-97a33179/photo-97a33179-lg.jpg" aria-label="View larger photo 6" tabindex="-1"><span class="gallery__print" style="aspect-ratio: 640 / 427; --ar: 1.4988"><picture><source type="image/webp" srcset="assets/images/photo-97a33179/photo-97a33179-sm.webp 640w, assets/images/photo-97a33179/photo-97a33179-md.webp 1024w, assets/images/photo-97a33179/photo-97a33179-lg.webp 1440w, assets/images/photo-97a33179/photo-97a33179-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-97a33179/photo-97a33179-sm.jpg" srcset="assets/images/photo-97a33179/photo-97a33179-sm.jpg 640w, assets/images/photo-97a33179/photo-97a33179-md.jpg 1024w, assets/images/photo-97a33179/photo-97a33179-lg.jpg 1440w, assets/images/photo-97a33179/photo-97a33179-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></span></a></figure><figure class="gallery__item gallery__item--portrait" role="group" aria-roledescription="slide" aria-label="Photo 7 / 7" data-index="6" aria-hidden="true"><a class="gallery__open" href="assets/images/photo-64ee3628/photo-64ee3628-lg.jpg" aria-label="View larger photo 7" tabindex="-1"><span class="gallery__print" style="aspect-ratio: 640 / 960; --ar: 0.6667"><picture><source type="image/webp" srcset="assets/images/photo-64ee3628/photo-64ee3628-sm.webp 640w, assets/images/photo-64ee3628/photo-64ee3628-md.webp 1024w, assets/images/photo-64ee3628/photo-64ee3628-lg.webp 1440w, assets/images/photo-64ee3628/photo-64ee3628-fhd.webp 1920w" sizes="(max-width: 760px) 72vw, 30vw"><img src="assets/images/photo-64ee3628/photo-64ee3628-sm.jpg" srcset="assets/images/photo-64ee3628/photo-64ee3628-sm.jpg 640w, assets/images/photo-64ee3628/photo-64ee3628-md.jpg 1024w, assets/images/photo-64ee3628/photo-64ee3628-lg.jpg 1440w, assets/images/photo-64ee3628/photo-64ee3628-fhd.jpg 1920w" sizes="(max-width: 760px) 72vw, 30vw" width="640" height="960" alt="" loading="lazy" decoding="async"></picture></span></a></figure></div><div class="gallery__controls" hidden><button type="button" class="gallery__btn" data-gallery-prev aria-label="Previous photo"><svg class="gallery__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button><button type="button" class="gallery__btn" data-gallery-next aria-label="Next photo"><svg class="gallery__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5.5 15.5 12 9 18.5"/></svg></button></div><p class="gallery__status visually-hidden" aria-live="off" aria-atomic="true"></p><dialog class="gallery__lightbox" aria-label="Large photo view"><button type="button" class="gallery__lb-btn gallery__lb-close" aria-label="Close"><svg class="gallery__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><button type="button" class="gallery__lb-btn gallery__lb-prev" aria-label="Previous photo"><svg class="gallery__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button><button type="button" class="gallery__lb-btn gallery__lb-next" aria-label="Next photo"><svg class="gallery__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5.5 15.5 12 9 18.5"/></svg></button><figure class="gallery__lb-figure"><picture class="gallery__lb-img"><source type="image/webp" srcset="assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.webp 640w, assets/images/photo-1ecd5b58/photo-1ecd5b58-md.webp 1024w, assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.webp 1440w, assets/images/photo-1ecd5b58/photo-1ecd5b58-fhd.webp 1920w" sizes="100vw"><img src="assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.jpg" srcset="assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.jpg 640w, assets/images/photo-1ecd5b58/photo-1ecd5b58-md.jpg 1024w, assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.jpg 1440w, assets/images/photo-1ecd5b58/photo-1ecd5b58-fhd.jpg 1920w" sizes="100vw" width="640" height="427" alt="" loading="lazy" decoding="async"></picture><figcaption class="gallery__lb-caption"></figcaption><span class="gallery__lb-count">1 / 7</span></figure></dialog></section></div>
+  </section>
+
+  <section id="countdown" class="section countdown-section" data-scroll-progress data-scroll-span="1">
+      <div class="hang-tag countdown" data-role="countdown" data-target="2027-01-17T09:30:00+07:00">
+        <span class="hang-tag__hole" aria-hidden="true"></span>
+        <div class="countdown__grid" role="timer" aria-live="off">
+          <span class="countdown__unit"><span class="countdown__num" data-unit="days">--</span><span class="countdown__label">Days</span></span><span class="countdown__sep" aria-hidden="true">:</span><span class="countdown__unit"><span class="countdown__num" data-unit="hours">--</span><span class="countdown__label">Hours</span></span><span class="countdown__sep" aria-hidden="true">:</span><span class="countdown__unit"><span class="countdown__num" data-unit="minutes">--</span><span class="countdown__label">Minutes</span></span><span class="countdown__sep" aria-hidden="true">:</span><span class="countdown__unit"><span class="countdown__num" data-unit="seconds">--</span><span class="countdown__label">Seconds</span></span>
+        </div>
+        <p class="countdown__title script" data-role="countdown-title" data-done="Thank you for celebrating with us">See you on our big day</p>
+      </div>
+  </section>
+
+  <section id="rsvp-cta" class="section reply-section" data-scroll-progress data-scroll-span="1.1">
+    <span class="floral reply-section__floral reply-section__floral--l" aria-hidden="true"><span class="floral__img floral__img--none"></span></span><span class="floral reply-section__floral reply-section__floral--r" aria-hidden="true"><span class="floral__img floral__img--h"></span></span>
+    <div class="container reply-wrap">
+      <div class="letter-env">
+          <span class="letter-env__back" aria-hidden="true"></span>
+          <svg class="letter-env__flap" viewBox="0 0 400 154" preserveAspectRatio="none" aria-hidden="true">
+<path class="flap__shape" d="M0 0 H400 L200 150 Z"/>
+<path class="flap__edge" d="M0 0 L200 150 L400 0"/></svg>
+          <div class="letter-env__card rsvp-cta__panel">
+            <span class="eyebrow">RSVP</span>
+            <h2 class="rsvp-cta__title script">Will you join us?</h2>
+            <p class="rsvp-cta__note">Please confirm your attendance so we can prepare everything for you.</p>
+            <a class="btn" href="dang-ky/" data-cta="rsvp-bottom">Confirm Attendance</a>
+          </div>
+          <svg class="letter-env__pocket" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true">
+<path class="pocket__shape" d="M0 0 L200 120 L400 0 V280 H0 Z"/>
+<path class="pocket__fold" d="M0 280 L178 108 M400 280 L222 108"/>
+<path class="pocket__edge" d="M0 0 L200 120 L400 0"/></svg>
+          <span class="heart-seal letter-env__seal" aria-hidden="true"><svg viewBox="0 0 100 96">
+<defs><radialGradient id="hs-reply" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#B8475A"/><stop offset=".45" stop-color="#8A2333"/><stop offset="1" stop-color="#4E0F1A"/></radialGradient></defs>
+<path d="M50 94C42 92 26 82 14 68C3 55 -1 42 2 28C5 13 17 3 31 3C40 3 46 7 50 12C54 7 60 3 69 3C83 3 95 13 98 28C101 42 97 55 86 68C74 82 58 92 50 94Z" fill="#5A1220" opacity=".35"/>
+<path d="M50 90C44 85 30 76 19 64C8 52 3 41 5 29C7 16 17 7 30 7C39 7 46 12 50 19C54 12 61 7 70 7C83 7 93 16 95 29C97 41 92 52 81 64C70 76 56 85 50 90Z" fill="url(#hs-reply)"/>
+<path d="M50 80C40 72 29 64 21 54C14 45 12 37 14 29C16 20 23 15 31 15C39 15 45 20 50 28C55 20 61 15 69 15C77 15 84 20 86 29C88 37 86 45 79 54C71 64 60 72 50 80Z" fill="none" stroke="#3E0A14" stroke-opacity=".45" stroke-width="2.2"/>
+<path d="M50 80C40 72 29 64 21 54C14 45 12 37 14 29C16 20 23 15 31 15C39 15 45 20 50 28C55 20 61 15 69 15C77 15 84 20 86 29C88 37 86 45 79 54C71 64 60 72 50 80Z" fill="none" stroke="#F6C9D1" stroke-opacity=".28" stroke-width="1" transform="translate(-.8 -1)"/>
+<path d="M24 22C28 17 34 15 39 17" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>
+</svg><span class="heart-seal__mono">T&amp;C</span></span>
+        </div>
+      <div id="closing" class="closing-card closing-note rise" style="--d:.55"><span class="eyebrow">With love</span>
+            <p class="closing-card__note">For any questions, please contact the bride &amp; groom</p>
+            <ul class="closing-card__phones"><li><a href="tel:0988765444">0988765444</a> <span>(Groom)</span></li><li><a href="tel:0948765444">0948765444</a> <span>(Bride)</span></li></ul></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer class="site-footer">Hoàng Trung &amp; Bảo Châu · 17/01/2027</footer>
+<script type="application/json" id="music-data">[{"title":"If you Love Me for Me- Barbie as the Princess and the Pauper w Lyrics","src":"assets/music/track-984d468f.mp3"}]</script>
+<div class="lang-switch" role="group" aria-label="Choose language"><button type="button" class="lang-switch__btn" data-set-lang="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="false">VI</button><button type="button" class="lang-switch__btn" data-set-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button></div></template>
+<script data-lang-script>(function(d){
+var h=d.documentElement,lang=h.getAttribute('data-lang-pending');if(!lang)return;
+var t=d.querySelector('template[data-lang-body="'+lang+'"]');
+if(t){d.title=t.getAttribute('data-title');var m=d.querySelector('meta[name="description"]');if(m)m.content=t.getAttribute('data-description');d.body.replaceChildren(t.content)}
+else h.lang="vi";
+h.removeAttribute('data-lang-pending');
+})(document)</script>
 </body>
 </html>

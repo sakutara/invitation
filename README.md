@@ -20,6 +20,19 @@ order on the announcement and invitation pages (browsers that block autoplay sta
 
 Deploy with `npm run deploy` (commits `docs/` on `main` and pushes `main`; GitHub Pages serves `main:/docs`). `data/` (SQLite, original photos) stays on your machine.
 
+## Languages (Vietnamese, English)
+
+Every page has a VI / EN switcher. Vietnamese is the default; the choice is kept in `localStorage` and
+`?lang=en` / `?lang=vi` selects a language from the link.
+
+- Fixed wording: `tr('<Vietnamese>')` in the code, translated by hand in `src/shared/i18n/ui.ts`.
+- CMS content: `npm run build` translates new or changed Vietnamese text with the local Claude Code CLI
+  (`claude -p`, model `TRANSLATE_MODEL`, default `sonnet`) and stores it in `i18n/content.json`. Edit that file to
+  correct a translation (existing entries are never overwritten), then build again. `TRANSLATE=off` skips the step.
+  The CMS auto-rebuild only reads the file, so text edited in the CMS stays Vietnamese in English until the next
+  `npm run build` (or `npm run deploy`).
+- Guest names are shown as entered; the bulk JPEG cards stay Vietnamese.
+
 ## Google Sheets (RSVP + guest roster)
 
 1. Create a spreadsheet, open **Extensions → Apps Script**, paste `src/gas/Code.gs`.

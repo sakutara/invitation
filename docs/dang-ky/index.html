@@ -2,6 +2,20 @@
 <html lang="vi" class="no-js">
 <head>
 <meta charset="utf-8">
+<style>html[data-lang-pending] body{visibility:hidden}</style>
+<script data-lang-script>(function(c,d){
+function norm(v){v=String(v||'').toLowerCase().split(/[-_]/)[0];return c.langs.indexOf(v)<0?null:v}
+var fromUrl=norm(new URLSearchParams(location.search).get(c.param)),stored=null;
+try{if(fromUrl)localStorage.setItem(c.key,fromUrl);stored=norm(localStorage.getItem(c.key))}catch(e){}
+var lang=fromUrl||stored||c.def;
+d.documentElement.lang=c.html[lang];
+if(lang!==c.def)d.documentElement.setAttribute('data-lang-pending',lang);
+d.addEventListener('click',function(e){
+var b=e.target.closest&&e.target.closest('[data-set-lang]');if(!b)return;
+var next=b.getAttribute('data-set-lang');if(next===lang)return;
+try{localStorage.setItem(c.key,next)}catch(err){}
+var u=new URL(location.href);u.searchParams.set(c.param,next);location.replace(u.href)});
+})({"langs":["vi","en"],"html":{"vi":"vi","en":"en"},"param":"lang","key":"wedding-lang","def":"vi"},document)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xác nhận tham dự · Hoàng Trung &amp; Bảo Châu</title>
 <meta name="description" content="Đăng ký tham dự đám cưới Hoàng Trung &amp; Bảo Châu">
@@ -54,5 +68,50 @@
 <path class="flap__edge" d="M0 0 L200 150 L400 0"/></svg></div>
   </div>
 </main>
+<div class="lang-switch" role="group" aria-label="Chọn ngôn ngữ"><button type="button" class="lang-switch__btn" data-set-lang="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button><button type="button" class="lang-switch__btn" data-set-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div>
+<template data-lang-body="en" data-title="RSVP · Hoàng Trung &amp; Bảo Châu" data-description="RSVP for the wedding of Hoàng Trung &amp; Bảo Châu">
+<main class="rsvp" id="rsvp">
+  <div class="rsvp__bg"><picture><source type="image/webp" srcset="../assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.webp 640w, ../assets/images/photo-1ecd5b58/photo-1ecd5b58-md.webp 1024w, ../assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.webp 1440w, ../assets/images/photo-1ecd5b58/photo-1ecd5b58-fhd.webp 1920w" sizes="100vw"><img src="../assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.jpg" srcset="../assets/images/photo-1ecd5b58/photo-1ecd5b58-sm.jpg 640w, ../assets/images/photo-1ecd5b58/photo-1ecd5b58-md.jpg 1024w, ../assets/images/photo-1ecd5b58/photo-1ecd5b58-lg.jpg 1440w, ../assets/images/photo-1ecd5b58/photo-1ecd5b58-fhd.jpg 1920w" sizes="100vw" width="1440" height="960" alt="" fetchpriority="high"></picture></div>
+  <div class="rsvp__stage">
+  <div class="rsvp-env__back" data-envelope aria-hidden="true"></div>
+  <section class="rsvp__panel" aria-labelledby="rsvp-title">
+    <span class="floral rsvp__floral rsvp__floral--tr" aria-hidden="true"><span class="floral__img floral__img--both"></span></span>
+    <h1 class="rsvp__title" id="rsvp-title">Confirm Attendance</h1>
+    <p class="rsvp__lead">Hoàng Trung &amp; Bảo Châu · Sunday, 17/01/2027</p>
+    <form class="rsvp__form" novalidate data-webhook="" data-gform="{&quot;formId&quot;:&quot;1FAIpQLSe5NepJTUAt-RkW1IXkMkqZ-K-VrZ0Jou-ugnl-TemNdl00vA&quot;,&quot;entryFullName&quot;:&quot;895620619&quot;,&quot;entryPhone&quot;:&quot;50183105&quot;,&quot;entryRelationship&quot;:&quot;1545696181&quot;,&quot;entryAttendees&quot;:&quot;261159171&quot;}">
+      <div class="field"><label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" autocomplete="name" required maxlength="120" placeholder="Your name" aria-describedby="fullName-error"><span class="field__error" id="fullName-error" aria-live="polite"></span></div>
+      <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09xx xxx xxx" aria-describedby="phone-error"><span class="field__error" id="phone-error" aria-live="polite"></span></div>
+      <div class="rsvp__row">
+        <div class="field"><label for="relationship">You are</label><select id="relationship" name="relationship" required aria-describedby="relationship-error"><option value="">Select…</option><option value="groom_family">Groom&#39;s family</option><option value="bride_family">Bride&#39;s family</option><option value="groom_friends">Groom&#39;s friend</option><option value="bride_friends">Bride&#39;s friend</option><option value="groom_parents_friends">Friend of the groom&#39;s family</option><option value="bride_parents_friends">Friend of the bride&#39;s family</option><option value="other">Other...</option></select><span class="field__error" id="relationship-error" aria-live="polite"></span></div>
+        <div class="field"><label for="attendees">Number of guests</label><input id="attendees" name="attendees" type="number" inputmode="numeric" min="1" max="20" step="1" value="1" required aria-describedby="attendees-error"><span class="field__error" id="attendees-error" aria-live="polite"></span></div>
+      </div>
+      <button class="btn rsvp__submit" type="submit">Send RSVP</button>
+      <p class="rsvp__message" role="alert"></p>
+    </form>
+    <div class="rsvp__thanks" hidden tabindex="-1">
+      <h2>Thank you!</h2>
+      <p class="rsvp__thanks-text"></p>
+      <p class="rsvp__countdown"></p>
+      <a class="btn btn--ghost btn--ink" href="../">Back to the announcement</a>
+    </div>
+    <a class="rsvp__back" href="../">← Back to the announcement</a>
+  </section>
+  <div class="rsvp-env__pocket" data-envelope aria-hidden="true"><svg class="rsvp-env__svg" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true">
+<path class="pocket__shape" d="M0 0 L200 168 L400 0 V280 H0 Z"/>
+<path class="pocket__fold" d="M0 280 L178 156 M400 280 L222 156"/>
+<path class="pocket__edge" d="M0 0 L200 168 L400 0"/></svg><span class="floral rsvp-env__floral" aria-hidden="true"><span class="floral__img floral__img--none"></span></span></div>
+  <div class="rsvp-env__flap" data-envelope aria-hidden="true"><svg class="rsvp-env__svg" viewBox="0 0 400 154" preserveAspectRatio="none" aria-hidden="true">
+<path class="flap__shape" d="M0 0 H400 L200 150 Z"/>
+<path class="flap__edge" d="M0 0 L200 150 L400 0"/></svg></div>
+  </div>
+</main>
+<div class="lang-switch" role="group" aria-label="Choose language"><button type="button" class="lang-switch__btn" data-set-lang="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="false">VI</button><button type="button" class="lang-switch__btn" data-set-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button></div></template>
+<script data-lang-script>(function(d){
+var h=d.documentElement,lang=h.getAttribute('data-lang-pending');if(!lang)return;
+var t=d.querySelector('template[data-lang-body="'+lang+'"]');
+if(t){d.title=t.getAttribute('data-title');var m=d.querySelector('meta[name="description"]');if(m)m.content=t.getAttribute('data-description');d.body.replaceChildren(t.content)}
+else h.lang="vi";
+h.removeAttribute('data-lang-pending');
+})(document)</script>
 </body>
 </html>

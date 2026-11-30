@@ -146,7 +146,7 @@ describe('index.html (Announcement page)', () => {
 
   it('escapes CMS-provided text', () => {
     const doc = render([], { ...DEFAULT_CONFIG, headline: '<script>alert(1)</script>' });
-    expect(doc.querySelectorAll('script:not([type="module"]):not([type="application/ld+json"])')).toHaveLength(0);
+    expect(doc.querySelectorAll('script:not([data-lang-script]):not([type="module"]):not([type="application/ld+json"])')).toHaveLength(0);
     expect(doc.body.textContent).toContain('<script>alert(1)</script>');
   });
 });

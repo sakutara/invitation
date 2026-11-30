@@ -1,4 +1,5 @@
 /** Personalized invitation copy (okf/invitation_and_seating_rules.md §1). */
+import { currentLang, tr } from './i18n/index';
 import { FALLBACK_GUEST } from './types';
 
 /** Kinship / honorific words that are lowercased mid-sentence; anything else (proper nouns) is preserved. */
@@ -29,16 +30,18 @@ export function normalizeName(input: unknown): string {
 
 /** Name on the dotted line of the printed-style card ("Quý khách" for the default invitation). */
 export function guestNameLine(guest: { name?: string } | null | undefined): string {
-  return guest ? normalizeName(guest.name) : 'Quý khách';
+  return guest ? normalizeName(guest.name) : tr('Quý khách');
 }
 
 /** Fills {khach} in the presence line with the guest's salutation ("Quý vị" for the default invitation). */
 export function presenceLine(template: string, guest: { salutation?: string } | null | undefined): string {
-  return template.replace(/\{khach\}/g, guest ? normalizeSalutation(guest.salutation) : 'Quý vị');
+  // Vietnamese salutations (anh, chị, cô chú…) have no counterpart elsewhere: other languages say "you".
+  const known = guest && currentLang() === 'vi';
+  return template.replace(/\{khach\}/g, known ? normalizeSalutation(guest.salutation) : tr('Quý vị'));
 }
 
 export function formatInvitation(guest: { salutation?: string; name?: string } | null | undefined): string {
   const name = normalizeName(guest?.name);
   const salutation = normalizeSalutation(guest?.salutation);
-  return `Kính mời ${name} đến chung vui cùng gia đình chúng tôi, sự hiện diện của ${salutation} là niềm vinh hạnh cho gia đình.`;
+  return tr('Kính mời {name} đến chung vui cùng gia đình chúng tôi, sự hiện diện của {salutation} là niềm vinh hạnh cho gia đình.', { name, salutation });
 }

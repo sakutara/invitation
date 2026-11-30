@@ -12,10 +12,13 @@ import { renderRsvpPage } from '../frontend/templates/rsvp.template';
 import { renderInvitePage } from '../frontend/templates/invite.template';
 import { buildIcs } from '../shared/wedding-calendar';
 import { LEGACY_PAGES, PAGE_DIRS } from '../shared/routes';
+import { loadMemory } from './translator';
 
 export const PROJECT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FRONTEND = join(PROJECT_ROOT, 'src/frontend');
 const SCRIPT_ENTRIES = ['index', 'rsvp', 'invite'];
+/** English translations of the CMS content (filled by `npm run build`, editable by hand). */
+export const TRANSLATIONS_PATH = join(PROJECT_ROOT, 'i18n/content.json');
 
 /** Stub at an old page address: forwards to the folder URL keeping ?khach=… and #… (static hosting has no 301s). */
 export function redirectPage(target: string): string {
@@ -94,8 +97,10 @@ export class StaticBuilder {
   readonly distDir: string;
   readonly mediaDir: string;
   readonly stylesDir: string;
+  readonly translationsPath: string;
 
-  constructor(opts: { distDir: string; mediaDir: string; stylesDir?: string }) {
+  constructor(opts: { distDir: string; mediaDir: string; stylesDir?: string; translationsPath?: string }) {
+    this.translationsPath = opts.translationsPath ?? TRANSLATIONS_PATH;
     this.distDir = opts.distDir;
     this.mediaDir = opts.mediaDir;
     this.stylesDir = opts.stylesDir ?? join(FRONTEND, 'styles');
@@ -114,10 +119,11 @@ export class StaticBuilder {
       seatingLayout: data.seatingLayout ?? null,
       builtAt: new Date().toISOString(),
     };
+    const memory = loadMemory(this.translationsPath);
     const files: Record<string, string | Buffer> = {
-      'index.html': renderIndexPage(publicData),
-      [`${PAGE_DIRS.rsvp}index.html`]: renderRsvpPage(publicData),
-      [`${PAGE_DIRS.invite}index.html`]: renderInvitePage(publicData),
+      'index.html': renderIndexPage(publicData, memory),
+      [`${PAGE_DIRS.rsvp}index.html`]: renderRsvpPage(publicData, memory),
+      [`${PAGE_DIRS.invite}index.html`]: renderInvitePage(publicData, memory),
       ...Object.fromEntries(Object.entries(LEGACY_PAGES).map(([file, target]) => [file, redirectPage(target)])),
       'assets/data/wedding-data.json': JSON.stringify(publicData, null, 2),
       'assets/data/guests-map.json': JSON.stringify(buildGuestsMapSync(data.guests)),

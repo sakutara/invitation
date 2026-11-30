@@ -2,6 +2,7 @@
  * Gallery coverflow behaviour (openspec gallery-3d-slideshow design section 3).
  * Pure maths lives here and is unit-tested; the DOM wiring (initGallery) lands in a later task.
  */
+import { tr } from '../../shared/i18n/index';
 export const AUTOPLAY_MS = 4000;
 export const RESUME_MS = 8000;
 export const SWIPE_MIN_PX = 40;
@@ -225,7 +226,7 @@ export function initGallery(root?: ParentNode, win?: Window, hooks: GalleryHooks
     render();
     if (status) {
       const caption = captions[idx];
-      status.textContent = `Ảnh ${idx + 1} / ${n}${caption ? `: ${caption}` : ''}`;
+      status.textContent = `${tr('Ảnh {k} / {n}', { k: idx + 1, n })}${caption ? `: ${caption}` : ''}`;
     }
     if (source === 'key') links[idx]?.focus();
     refresh();

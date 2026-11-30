@@ -7,13 +7,15 @@
 import { escapeHtml } from '../../shared/html';
 import { formatViDateTime } from '../../shared/date-format';
 import { resolveInvitation } from '../../shared/default-config';
-import { monthGrid, googleCalendarUrl, WEEKDAY_HEADERS_VI } from '../../shared/wedding-calendar';
+import { monthGrid, googleCalendarUrl } from '../../shared/wedding-calendar';
 import type { EventDetails, MusicTrack, PhotoRecord, WeddingConfig } from '../../shared/types';
 import { blossom, firstPhoto, floralSpray, ornament, picture, variant } from './partials';
 import { lunarLine } from '../../shared/lunar-calendar';
 import { PAGE_DIRS } from '../../shared/routes';
 import { presenceLine } from '../../shared/invitation-formatter';
 import { keepParts, keepWords } from '../../shared/vi-wrap';
+import { tr } from '../../shared/i18n/index';
+import { calendarLabels } from '../../shared/date-format';
 
 /** Envelope flap (triangle pointing down) with a soft highlight along its folded edges. */
 export function flapSvg(cls: string, height = 180, width = 400): string {
@@ -64,6 +66,7 @@ const HEART_PATH = 'M50 86 C22 66 6 50 8 31 C10 15 24 8 36 11 C44 13 49 19 50 26
 function calendarBlock(iso: string, title: string, time: string): string {
   const g = monthGrid(iso);
   if (!g) return '';
+  const labels = calendarLabels(g);
   const cells = g.weeks
     .flat()
     .map((d) =>
@@ -78,9 +81,9 @@ function calendarBlock(iso: string, title: string, time: string): string {
   <p class="calendar__title"><span class="script">${escapeHtml(title)}</span></p>
   <div class="calendar__page">
     <span class="calendar__rings" aria-hidden="true"></span>
-    <p class="calendar__month">Tháng ${String(g.month).padStart(2, '0')} · ${g.year}</p>
-    <div class="calendar__grid" role="grid" aria-label="Lịch tháng ${g.month}/${g.year}, ngày cưới ${g.day}">
-      ${WEEKDAY_HEADERS_VI.map((w) => `<span class="calendar__wd">${w}</span>`).join('')}
+    <p class="calendar__month">${escapeHtml(tr('Tháng {month} · {year}', labels.vars))}</p>
+    <div class="calendar__grid" role="grid" aria-label="${escapeHtml(tr('Lịch tháng {monthNumber}/{year}, ngày cưới {day}', labels.vars))}">
+      ${labels.weekdays.map((w) => `<span class="calendar__wd">${w}</span>`).join('')}
       ${cells}
     </div>
     <p class="calendar__time">${escapeHtml(time)}</p>
@@ -102,7 +105,7 @@ const mainIsoOf = (c: WeddingConfig) => c.reception.datetime || c.ceremony.datet
 function whenTable(iso: string): string {
   const f = formatViDateTime(iso);
   return `<div class="pc-when">
-        <div class="pc-when__cell"><span class="pc-when__label">Vào lúc</span><b class="pc-when__value">${escapeHtml(f.time)}</b></div>
+        <div class="pc-when__cell"><span class="pc-when__label">${escapeHtml(tr('Vào lúc'))}</span><b class="pc-when__value">${escapeHtml(f.time)}</b></div>
         <div class="pc-when__cell"><span class="pc-when__label pc-when__label--accent">${escapeHtml(f.weekday)}</span><b class="pc-when__value">${escapeHtml(f.date.replace(/\//g, '.'))}</b></div>
       </div>`;
 }
@@ -113,11 +116,11 @@ const addressOf = (e: EventDetails) => [e.hallName, e.address].filter((s): s is 
 
 function parentsBlock(config: WeddingConfig): string {
   const parent = (side: string, p: WeddingConfig['groomParents']) =>
-    `<div class="pc-parents__side"><span class="pc-parents__label">${side}:</span>${[p.father, p.mother]
+    `<div class="pc-parents__side"><span class="pc-parents__label">${escapeHtml(side)}:</span>${[p.father, p.mother]
       .filter(Boolean)
       .map((n) => `<span>${escapeHtml(n)}</span>`)
       .join('')}</div>`;
-  return `<div class="pc-parents">${parent('Nhà Trai', config.groomParents)}${parent('Nhà Gái', config.brideParents)}</div>`;
+  return `<div class="pc-parents">${parent(tr('Nhà Trai'), config.groomParents)}${parent(tr('Nhà Gái'), config.brideParents)}</div>`;
 }
 
 /**
@@ -131,13 +134,13 @@ function letterSheet(config: WeddingConfig, announce: boolean): string {
   const names = `<p class="pc-names script">${escapeHtml(config.groomName)}<span class="pc-names__amp">&amp;</span>${escapeHtml(config.brideName)}</p>`;
   if (announce) {
     const iso = r.datetime;
-    return `<article class="env-sheet env-sheet--letter env-sheet--announce paper-card paper-card--main" aria-label="Lời báo hỉ">
+    return `<article class="env-sheet env-sheet--letter env-sheet--announce paper-card paper-card--main" aria-label="${escapeHtml(tr('Lời báo hỉ'))}">
         <div class="env-sheet__paper">
           ${floralSpray('paper-card__floral paper-card__floral--bl')}
           <p class="pc-caps">${escapeHtml(config.headline)}</p>
-          <p class="pc-caps pc-caps--sm">của chúng mình</p>
+          <p class="pc-caps pc-caps--sm">${escapeHtml(tr('của chúng mình'))}</p>
           ${names}
-          <p class="pc-caps pc-caps--sm">Tiệc cưới được tổ chức tại</p>
+          <p class="pc-caps pc-caps--sm">${escapeHtml(tr('Tiệc cưới được tổ chức tại'))}</p>
           <p class="pc-venue">${venueOf(r)}</p>
           <p class="pc-address">${addressOf(r)}</p>
           ${whenTable(iso)}
@@ -146,15 +149,15 @@ function letterSheet(config: WeddingConfig, announce: boolean): string {
         </div>
       </article>`;
   }
-  return `<article class="env-sheet env-sheet--letter paper-card paper-card--main" aria-label="Lời mời">
+  return `<article class="env-sheet env-sheet--letter paper-card paper-card--main" aria-label="${escapeHtml(tr('Lời mời'))}">
         <div class="env-sheet__paper">
           ${floralSpray('paper-card__floral paper-card__floral--bl')}
-          <span class="invite-card__badge badge--shared" data-role="guest-badge" hidden>Khách quý</span>
+          <span class="invite-card__badge badge--shared" data-role="guest-badge" hidden>${escapeHtml(tr('Khách quý'))}</span>
           <h2 class="pc-caps">${escapeHtml(inv.joinLine)}</h2>
-          <p class="pc-guest" data-role="guest-name">Quý khách</p>
+          <p class="pc-guest" data-role="guest-name">${escapeHtml(tr('Quý khách'))}</p>
           <p class="pc-caps pc-caps--sm">${escapeHtml(inv.inviteLine)}</p>
           ${names}
-          <p class="pc-caps">Được tổ chức tại</p>
+          <p class="pc-caps">${escapeHtml(tr('Được tổ chức tại'))}</p>
           <p class="pc-venue">${venueOf(r)}</p>
           <p class="pc-address">${addressOf(r)}</p>
           ${whenTable(r.datetime)}
@@ -168,7 +171,7 @@ function letterSheet(config: WeddingConfig, announce: boolean): string {
 /** Spinning record (also the play/pause button when there is music). */
 function vinyl(monogram: string, hasMusic: boolean): string {
   const tag = hasMusic ? 'button' : 'span';
-  const attrs = hasMusic ? ' type="button" data-role="music-toggle" aria-label="Bật / tắt nhạc" aria-pressed="false"' : ' aria-hidden="true"';
+  const attrs = hasMusic ? ` type="button" data-role="music-toggle" aria-label="${escapeHtml(tr('Bật / tắt nhạc'))}" aria-pressed="false"` : ' aria-hidden="true"';
   return `<${tag} class="vinyl"${attrs}>
           <span class="vinyl__disc"><span class="vinyl__label"><span class="vinyl__mono">${escapeHtml(monogram)}</span></span></span>
           <svg class="vinyl__waves" viewBox="0 0 120 120" aria-hidden="true"><path d="M70 30a34 34 0 0 1 0 60"/><path d="M80 18a50 50 0 0 1 0 84"/><path d="M90 6a66 66 0 0 1 0 108"/></svg>
@@ -189,14 +192,14 @@ export function envelopeScene(config: WeddingConfig, photos: PhotoRecord[], opts
   const groom = escapeHtml(config.groomName);
   const bride = escapeHtml(config.brideName);
   return `
-  <section id="envelope" class="envelope-scene" data-scroll-scene aria-label="${announce ? 'Báo hỉ' : 'Thiệp mời'}">
+  <section id="envelope" class="envelope-scene" data-scroll-scene aria-label="${escapeHtml(announce ? tr('Báo hỉ') : tr('Thiệp mời'))}">
     <div class="envelope-scene__sticky">
       <div class="scene">
         ${floralSpray('scene__floral scene__floral--tl', '', 'v')}${blossom('scene__blossom', 'lavender')}
         <div class="env-part envelope__back"></div>
         ${flapSvg('env-part envelope__flap')}
         ${vinyl(inv.monogram, !!opts.hasMusic)}
-        <article class="env-sheet env-sheet--photo letter-card" aria-label="Ảnh cưới">
+        <article class="env-sheet env-sheet--photo letter-card" aria-label="${escapeHtml(tr('Ảnh cưới'))}">
           <div class="env-sheet__paper">
             <figure class="letter-card__arch">
               <span class="letter-card__title script">${escapeHtml(announce ? inv.announceArchTitle : inv.archTitle)}</span>
@@ -220,7 +223,7 @@ export function envelopeScene(config: WeddingConfig, photos: PhotoRecord[], opts
           <${tag} class="envelope-cover__names"><span>${groom}</span><span class="envelope-cover__amp script">&amp;</span><span>${bride}</span></${tag}>
         </div>
         ${floralSpray('envelope-cover__floral envelope-cover__floral--l')}${floralSpray('envelope-cover__floral envelope-cover__floral--r', '', 'h')}
-        <button class="envelope-cover__seal" type="button" data-role="open-envelope" aria-label="Mở thiệp">${heartSeal(inv.monogram, 'cover')}</button>
+        <button class="envelope-cover__seal" type="button" data-role="open-envelope" aria-label="${escapeHtml(tr('Mở thiệp'))}">${heartSeal(inv.monogram, 'cover')}</button>
         <p class="envelope-cover__hint">${escapeHtml(inv.openHint)}<span aria-hidden="true">⌄</span></p>
       </div>
     </div>
@@ -235,7 +238,7 @@ function scheduleItem(e: EventDetails, mapsUrl: string, withMap: boolean, i: num
   const largeSrc = escapeHtml(e.mapPreviewLargeSrc || e.mapPreviewSrc || '');
   const map =
     withMap && e.mapPreviewSrc
-      ? `<a class="event__map" href="${href}" target="_blank" rel="noopener" aria-label="Xem bản đồ đến ${venue}" data-map-popup data-map-large="${largeSrc}" data-maps-url="${href}" data-map-title="${venue}" data-map-address="${escapeHtml(e.address)}"><img src="${escapeHtml(e.mapPreviewSrc)}" alt="Bản đồ đến ${venue}" width="800" height="400" loading="lazy" decoding="async"></a>`
+      ? `<a class="event__map" href="${href}" target="_blank" rel="noopener" aria-label="${escapeHtml(tr('Xem bản đồ đến {venue}', { venue: e.venueName }))}" data-map-popup data-map-large="${largeSrc}" data-maps-url="${href}" data-map-title="${venue}" data-map-address="${escapeHtml(e.address)}"><img src="${escapeHtml(e.mapPreviewSrc)}" alt="${escapeHtml(tr('Bản đồ đến {venue}', { venue: e.venueName }))}" width="800" height="400" loading="lazy" decoding="async"></a>`
       : '';
   return `<article class="event sched-item rise" style="--d:${0.12 + i * 0.1}">
           <p class="sched-item__time">${escapeHtml(f.time)}</p>
@@ -245,7 +248,7 @@ function scheduleItem(e: EventDetails, mapsUrl: string, withMap: boolean, i: num
             <p class="sched-item__lunar">${escapeHtml(lunarLine(e.datetime))}</p>
             <p class="event__venue">${[e.venueName, e.hallName].filter((s): s is string => !!s).map(keepParts).join('<br>')}</p>
             <p class="event__address">${keepParts(e.address)}</p>
-            ${map}${withMap ? `<a class="sched-item__link" href="${href}" target="_blank" rel="noopener">Chỉ đường Google Maps <span aria-hidden="true">↗</span></a>` : ''}
+            ${map}${withMap ? `<a class="sched-item__link" href="${href}" target="_blank" rel="noopener">${escapeHtml(tr('Chỉ đường Google Maps'))} <span aria-hidden="true">↗</span></a>` : ''}
           </div>
         </article>`;
 }
@@ -266,8 +269,8 @@ export function scheduleSection(config: WeddingConfig, photos: PhotoRecord[], op
     ${ornament('tl')}
     <div class="container schedule">
       <div class="schedule__list">
-        <span class="eyebrow rise" style="--d:.04">Lịch trình</span>
-        <h2 class="section-title rise" style="--d:.08">Ngày vui của chúng mình</h2>
+        <span class="eyebrow rise" style="--d:.04">${escapeHtml(tr('Lịch trình'))}</span>
+        <h2 class="section-title rise" style="--d:.08">${escapeHtml(tr('Ngày vui của chúng mình'))}</h2>
         <div class="events">${events.map((e, i) => scheduleItem(e, config.googleMapsUrl, !!opts.withMaps, i)).join('')}</div>
       </div>
       <div class="schedule__combo">
@@ -289,14 +292,14 @@ export function scheduleSection(config: WeddingConfig, photos: PhotoRecord[], op
 
 /** Postage-stamp card of one family side. */
 function familyStamp(side: 'groom' | 'bride', p: WeddingConfig['groomParents'], child: string): string {
-  const label = side === 'groom' ? 'Nhà Trai' : 'Nhà Gái';
+  const label = escapeHtml(side === 'groom' ? tr('Nhà Trai') : tr('Nhà Gái'));
   return `<article class="stamp stamp--${side} family family--${side}">
           <div class="stamp__paper">
             <div class="stamp__art"><span class="stamp__side script">${label}</span></div>
             <span class="family__side">${label}</span>
             <p class="family__parents">${escapeHtml(p.father)}<br>${escapeHtml(p.mother)}</p>
             <p class="family__address">${keepParts(p.address)}</p>
-            <p class="family__child">${side === 'groom' ? 'Chú rể' : 'Cô dâu'} ${escapeHtml(child)}</p>
+            <p class="family__child">${escapeHtml(side === 'groom' ? tr('Chú rể {name}', { name: child }) : tr('Cô dâu {name}', { name: child }))}</p>
           </div>
         </article>`;
 }
@@ -306,8 +309,8 @@ export function familiesSection(config: WeddingConfig): string {
   return `
   <section id="family" class="section family-section" data-scroll-progress data-scroll-span="1.2">
     <div class="container">
-      <span class="eyebrow rise" style="--d:0">Nhà trai · Nhà gái</span>
-      <h2 class="section-title rise" style="--d:.05">Hai bên gia đình</h2>
+      <span class="eyebrow rise" style="--d:0">${escapeHtml(tr('Nhà trai · Nhà gái'))}</span>
+      <h2 class="section-title rise" style="--d:.05">${escapeHtml(tr('Hai bên gia đình'))}</h2>
       <div class="families">
         ${familyStamp('groom', config.groomParents, config.groomName)}
         ${blossom('families__blossom families__blossom--a', 'blue')}
@@ -326,8 +329,8 @@ export function storySection(config: WeddingConfig, photos: PhotoRecord[], galle
     <div class="parallax__layer story-section__bg" data-parallax-speed="0.25">${bg ? picture(bg, { sizes: '100vw', alt: '', fallbackTier: 'md' }) : ''}</div>
     ${ornament('br')}
     <div class="container story-wrap" data-parallax-speed="0">
-      <span class="eyebrow rise" style="--d:0">Our story</span>
-      <h2 class="section-title script story-title rise" style="--d:.05">Chuyện của chúng mình</h2>
+      <span class="eyebrow rise" style="--d:0">${escapeHtml(tr('Our story'))}</span>
+      <h2 class="section-title script story-title rise" style="--d:.05">${escapeHtml(tr('Chuyện của chúng mình'))}</h2>
       <p class="story rise" style="--d:.12">${escapeHtml(keepWords(config.story))}</p>
     </div>
     <div id="gallery" class="container gallery-wrap">${galleryHtml}</div>
@@ -344,7 +347,7 @@ export function countdownSection(config: WeddingConfig): string {
         <span class="hang-tag__hole" aria-hidden="true"></span>
         <div class="countdown__grid" role="timer" aria-live="off">
           ${(['days', 'hours', 'minutes', 'seconds'] as const)
-            .map((u, i) => `${i ? '<span class="countdown__sep" aria-hidden="true">:</span>' : ''}<span class="countdown__unit"><span class="countdown__num" data-unit="${u}">--</span><span class="countdown__label">${{ days: 'Ngày', hours: 'Giờ', minutes: 'Phút', seconds: 'Giây' }[u]}</span></span>`)
+            .map((u, i) => `${i ? '<span class="countdown__sep" aria-hidden="true">:</span>' : ''}<span class="countdown__unit"><span class="countdown__num" data-unit="${u}">--</span><span class="countdown__label">${escapeHtml({ days: tr('Ngày'), hours: tr('Giờ'), minutes: tr('Phút'), seconds: tr('Giây') }[u])}</span></span>`)
             .join('')}
         </div>
         <p class="countdown__title script" data-role="countdown-title" data-done="${escapeHtml(inv.countdownDoneText)}">${escapeHtml(inv.countdownTitle)}</p>
@@ -367,8 +370,8 @@ function closingCard(config: WeddingConfig): string {
   const inv = resolveInvitation(config);
   /** One line per spouse: "<tel link> (Chú rể)"; the link keeps digits and a leading + only. */
   const phone = (role: string, num: string) =>
-    num ? `<li><a href="tel:${escapeHtml(num.replace(/(?!^\+)\D/g, ''))}">${escapeHtml(num)}</a> <span>(${role})</span></li>` : '';
-  const phones = [phone('Chú rể', inv.groomPhone), phone('Cô dâu', inv.bridePhone)].join('');
+    num ? `<li><a href="tel:${escapeHtml(num.replace(/(?!^\+)\D/g, ''))}">${escapeHtml(num)}</a> <span>(${escapeHtml(role)})</span></li>` : '';
+  const phones = [phone(tr('Chú rể'), inv.groomPhone), phone(tr('Cô dâu'), inv.bridePhone)].join('');
   return `<span class="eyebrow">${escapeHtml(inv.closingTitle)}</span>
             <p class="closing-card__note">${escapeHtml(keepWords(inv.closingNote))}</p>
             ${phones ? `<ul class="closing-card__phones">${phones}</ul>` : ''}`;
@@ -378,10 +381,10 @@ function closingCard(config: WeddingConfig): string {
 export function rsvpCtaSection(config: WeddingConfig, linkAttrs = ''): string {
   const inv = resolveInvitation(config);
   const card = `<div class="letter-env__card rsvp-cta__panel">
-            <span class="eyebrow">Thiệp hồi âm</span>
+            <span class="eyebrow">${escapeHtml(tr('Thiệp hồi âm'))}</span>
             <h2 class="rsvp-cta__title script">${escapeHtml(inv.rsvpTitle)}</h2>
             <p class="rsvp-cta__note">${escapeHtml(keepWords(inv.rsvpNote))}</p>
-            <a class="btn" href="${PAGE_DIRS.rsvp}" ${linkAttrs}>Xác nhận tham dự</a>
+            <a class="btn" href="${PAGE_DIRS.rsvp}" ${linkAttrs}>${escapeHtml(tr('Xác nhận tham dự'))}</a>
           </div>`;
   return `
   <section id="rsvp-cta" class="section reply-section" data-scroll-progress data-scroll-span="1.1">

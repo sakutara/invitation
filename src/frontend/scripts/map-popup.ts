@@ -4,6 +4,8 @@
  * is centered when the popup opens. Without JS the card link still opens Google Maps directly.
  */
 
+import { tr } from '../../shared/i18n/index';
+
 const FALLBACK_RATIO = 0.5;
 const POPUP_TITLE_ID = 'map-popup-title';
 
@@ -64,14 +66,14 @@ function createPopup(doc: Document): PopupState {
     <h2 class="map-popup__title" id="${POPUP_TITLE_ID}"></h2>
     <p class="map-popup__address"></p>
   </div>
-  <button type="button" class="btn btn--ghost map-popup__close" aria-label="Đóng">×</button>
+  <button type="button" class="btn btn--ghost map-popup__close" aria-label="${tr('Đóng')}">×</button>
 </header>
 <div class="map-popup__viewport">
   <img class="map-popup__img" alt="" draggable="false">
 </div>
 <footer class="map-popup__foot">
-  <a class="btn btn--navy map-popup__maps" target="_blank" rel="noopener">Mở Google Maps</a>
-  <button type="button" class="btn btn--ghost map-popup__done">Đóng</button>
+  <a class="btn btn--navy map-popup__maps" target="_blank" rel="noopener">${tr('Mở Google Maps')}</a>
+  <button type="button" class="btn btn--ghost map-popup__done">${tr('Đóng')}</button>
 </footer>`;
   doc.body.appendChild(dialog);
 
@@ -170,7 +172,7 @@ function openMapPopup(doc: Document, link: HTMLAnchorElement): void {
   refs.title.textContent = title;
   refs.address.textContent = address;
   refs.address.hidden = !address;
-  refs.img.alt = title ? `Bản đồ đến ${title}` : 'Bản đồ';
+  refs.img.alt = title ? tr('Bản đồ đến {venue}', { venue: title }) : tr('Bản đồ');
   refs.mapsLink.href = link.dataset.mapsUrl || link.href;
   refs.img.removeAttribute('style');
   refs.viewport.scrollLeft = 0;

@@ -6,6 +6,8 @@
  * ([data-role="music-toggle"]) pauses / resumes. <html> gets .is-music-playing while sound plays (the record
  * spins and the sound waves appear).
  */
+import { tr } from '../../shared/i18n/index';
+
 export interface Track {
   title: string;
   src: string;
@@ -186,7 +188,7 @@ export function initMusic(doc: Document = document): { toggle: () => void } | nu
     doc.documentElement.classList.toggle('is-music-playing', playing);
     for (const t of toggles) {
       t.setAttribute('aria-pressed', String(playing));
-      t.title = playing ? `Đang phát: ${tracks[index].title} — chạm để tắt nhạc` : 'Bật nhạc';
+      t.title = playing ? tr('Đang phát: {title} — chạm để tắt nhạc', { title: tracks[index].title }) : tr('Bật nhạc');
     }
   };
 

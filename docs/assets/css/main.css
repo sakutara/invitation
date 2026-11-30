@@ -758,3 +758,14 @@ button.vinyl:focus-visible { outline: 3px solid var(--color-sky-blue); outline-o
 }
 
 [hidden] { display: none !important; }
+
+/* ---------- Language switcher (VI / EN) ---------- */
+.lang-switch {
+  position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 70;
+  display: flex; gap: 2px; padding: 3px; border-radius: 999px;
+  background: var(--color-paper); box-shadow: 0 8px 20px -10px rgba(9, 19, 38, 0.6), inset 0 0 0 1.5px var(--color-rule);
+}
+.lang-switch__btn { min-width: 34px; height: 30px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--color-indigo-deep); font: 700 0.75rem var(--font-body); cursor: pointer; }
+.lang-switch__btn[aria-pressed="true"] { background: var(--color-indigo-deep); color: var(--color-paper); cursor: default; }
+.lang-switch__btn:focus-visible { outline: 3px solid var(--color-sky-blue); outline-offset: 2px; }
+

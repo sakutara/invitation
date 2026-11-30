@@ -2,6 +2,8 @@
  * Solar -> Vietnamese lunar date (Hồ Ngọc Đức's astronomical algorithm, UTC+7),
  * for the "Tức ngày 10 tháng 12 năm Bính Ngọ" line on the invitation.
  */
+import { currentLang } from './i18n/index';
+
 const { floor, sin, PI } = Math;
 
 function jdFromDate(dd: number, mm: number, yy: number): number {
@@ -112,6 +114,7 @@ export function solarToLunar(dd: number, mm: number, yy: number): LunarDate {
 const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
 const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
 
+
 /** 2026 -> "Bính Ngọ" */
 export const canChiYear = (year: number) => `${CAN[(year + 6) % 10]} ${CHI[(year + 8) % 12]}`;
 
@@ -120,5 +123,7 @@ export function lunarLine(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   if (!m) return '';
   const l = solarToLunar(+m[3], +m[2], +m[1]);
+  const lang = currentLang();
+  if (lang === 'en') return `Lunar calendar: day ${l.day} of month ${l.month}${l.leap ? ' (leap)' : ''}, year ${canChiYear(l.year)}`;
   return `Tức ngày ${l.day} tháng ${l.month}${l.leap ? ' nhuận' : ''} năm ${canChiYear(l.year)}`;
 }

@@ -3,6 +3,7 @@
  * Consumed by sharp on the backend (bulk JPEG) and by <canvas> in the browser (invite.html save/share).
  */
 import QRCode from 'qrcode';
+import { currentLang, tr } from './i18n/index';
 import { guestNameLine, presenceLine } from './invitation-formatter';
 import { FLORAL_ASPECT, FLORAL_PNG_DATA_URI } from './floral-image';
 import { lunarLine } from './lunar-calendar';
@@ -97,7 +98,9 @@ export function renderCardSvg(input: CardInput): string {
   out.push(center(y, guestNameLine(input.guest), `data-role="guest-name" font-family="${SERIF}" font-size="48" font-style="italic" font-weight="500" fill="${C.wine}"`));
   out.push(`<line x1="230" y1="${y + 22}" x2="850" y2="${y + 22}" stroke="${C.ink}" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>`);
   y += 92;
-  for (const l of inv.inviteLine.split('\n')) {
+  /** Translated lines may be longer than the Vietnamese ones: wrap them to the card (Vietnamese keeps its own breaks). */
+  const linesOf = (text: string, max: number) => text.split('\n').flatMap((l) => (currentLang() === 'vi' ? [l] : wrapText(l, max)));
+  for (const l of linesOf(inv.inviteLine, 40)) {
     out.push(center(y, l.toUpperCase(), caps(27)));
     y += 38;
   }
@@ -106,7 +109,7 @@ export function renderCardSvg(input: CardInput): string {
   out.push(center(y + 74, '&', `font-family="${SCRIPT}" font-size="62" fill="${C.wine}"`));
   out.push(center(y + 164, config.brideName, `font-family="${SCRIPT}" font-size="100" fill="${C.wine}"`));
   y += 236;
-  out.push(center(y, 'ĐƯỢC TỔ CHỨC TẠI', caps(28)));
+  out.push(center(y, tr('ĐƯỢC TỔ CHỨC TẠI'), caps(28)));
   y += 56;
   for (const l of wrapText(r.venueName, 31)) {
     out.push(center(y, l, `font-family="${SERIF}" font-size="46" font-weight="600" fill="${C.ink}"`));
@@ -120,7 +123,7 @@ export function renderCardSvg(input: CardInput): string {
   const T = y + 4;
   out.push(
     `<g data-role="when" stroke="${C.ink}" stroke-width="2.5"><line x1="230" y1="${T}" x2="850" y2="${T}"/><line x1="230" y1="${T + 130}" x2="850" y2="${T + 130}"/><line x1="460" y1="${T}" x2="460" y2="${T + 130}"/></g>`,
-    `<text x="345" y="${T + 48}" text-anchor="middle" ${caps(30)}>VÀO LÚC</text>`,
+    `<text x="345" y="${T + 48}" text-anchor="middle" ${caps(30)}>${escapeXml(tr('VÀO LÚC'))}</text>`,
     `<text x="345" y="${T + 112}" text-anchor="middle" font-family="${SANS}" font-size="66" font-weight="500" fill="${C.wine}">${escapeXml(when.time)}</text>`,
     `<text x="655" y="${T + 48}" text-anchor="middle" ${caps(32, C.wine)}>${escapeXml(when.weekday.toUpperCase())}</text>`,
     `<text x="655" y="${T + 112}" text-anchor="middle" font-family="${SANS}" font-size="66" font-weight="500" fill="${C.wine}">${escapeXml(when.date.replace(/\//g, '.'))}</text>`,
@@ -129,7 +132,7 @@ export function renderCardSvg(input: CardInput): string {
   const lunar = lunarLine(r.datetime || config.ceremony.datetime);
   if (lunar) out.push(center(y, lunar, `font-family="${SANS}" font-size="30" fill="${C.ink}"`));
   y += 64;
-  for (const l of presenceLine(inv.presenceLine, input.guest).split('\n')) {
+  for (const l of linesOf(presenceLine(inv.presenceLine, input.guest), 44)) {
     out.push(center(y, l, `data-role="presence" font-family="${SCRIPT}" font-size="46" fill="${C.ink}"`));
     y += 50;
   }
@@ -139,14 +142,14 @@ export function renderCardSvg(input: CardInput): string {
       .filter(Boolean)
       .map((t, i) => `<text x="${x}" y="${y + i * 38}" text-anchor="middle" font-family="${SANS}" font-size="${i ? 25 : 27}" fill="${C.ink}">${escapeXml(i ? t.toUpperCase() : t)}</text>`)
       .join('');
-  out.push(family(320, 'Nhà Trai:', config.groomParents), family(760, 'Nhà Gái:', config.brideParents));
+  out.push(family(320, tr('Nhà Trai:'), config.groomParents), family(760, tr('Nhà Gái:'), config.brideParents));
   const cardBottom = Math.max(1380, y + 2 * 38 + 34);
 
   // Forget-me-not motif: a 250px-wide image; the top-right one is mirrored horizontally.
   const FLORAL_W_PX = 250;
   const FLORAL_H_PX = Math.round(FLORAL_W_PX / FLORAL_ASPECT);
   const floralImage = `<image x="0" y="0" width="${FLORAL_W_PX}" height="${FLORAL_H_PX}" href="${FLORAL_PNG_DATA_URI}" xlink:href="${FLORAL_PNG_DATA_URI}" preserveAspectRatio="xMidYMid meet"/>`;
-  const seatText = seating ? `Chỗ ngồi: ${seating.zone.nameVi.split(' - ')[0]} · ${seating.seatCount} chỗ` : '';
+  const seatText = seating ? tr('Chỗ ngồi: {zone} · {n} chỗ', { zone: seating.zone.nameVi.split(' - ')[0], n: seating.seatCount }) : '';
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
     `<defs><linearGradient id="card-folder" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.folder}"/><stop offset="1" stop-color="${C.folderDeep}"/></linearGradient></defs>`,
@@ -160,7 +163,7 @@ export function renderCardSvg(input: CardInput): string {
       ? `<text x="600" y="${cardBottom + 78}" text-anchor="end" font-family="${SANS}" font-size="27" font-weight="700" fill="${C.paper}">${escapeXml(seatText)}</text>` +
         `<text x="600" y="${cardBottom + 116}" text-anchor="end" font-family="${SANS}" font-size="21" fill="${C.paper}" fill-opacity=".85">${escapeXml(seating.zone.tableRange)}</text>`
       : '',
-    `<text x="600" y="${cardBottom + (seating ? 152 : 100)}" text-anchor="end" font-family="${SANS}" font-size="21" fill="${C.paper}" fill-opacity=".85">Quét mã QR để mở thiệp mời</text>`,
+    `<text x="600" y="${cardBottom + (seating ? 152 : 100)}" text-anchor="end" font-family="${SANS}" font-size="21" fill="${C.paper}" fill-opacity=".85">${escapeXml(tr('Quét mã QR để mở thiệp mời'))}</text>`,
     `<rect x="${W - 260}" y="${cardBottom + 22}" width="176" height="176" rx="14" fill="#FFFFFF"/>`,
     qrSvg(input.inviteUrl, W - 252, cardBottom + 30, 160),
     '</svg>',

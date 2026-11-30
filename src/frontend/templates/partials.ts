@@ -3,6 +3,8 @@ import { FONTS_HREF } from '../../shared/web-fonts';
 import { escapeHtml } from '../../shared/html';
 import { formatViDateTime } from '../../shared/date-format';
 import type { EventDetails, ImageVariant, PhotoRecord, WeddingConfig } from '../../shared/types';
+import { tr } from '../../shared/i18n/index';
+import { languageBodies, languageHeadScript, languageSwitcher, type LocalizedBody } from './lang.partials';
 
 
 export function documentShell(opts: {
@@ -16,6 +18,8 @@ export function documentShell(opts: {
   head?: string;
   /** Path from this page to the site root ('' for the home page, '../' inside a folder). */
   root?: string;
+  /** The same page rendered in the other languages (lang.partials.ts). */
+  alternates?: LocalizedBody[];
 }): string {
   const { config } = opts;
   const root = opts.root ?? '';
@@ -25,6 +29,7 @@ export function documentShell(opts: {
 <html lang="vi" class="no-js">
 <head>
 <meta charset="utf-8">
+${languageHeadScript()}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(opts.title)}</title>
 <meta name="description" content="${escapeHtml(opts.description)}">
@@ -42,6 +47,8 @@ ${opts.head ?? ''}
 </head>
 <body class="${opts.bodyClass}">
 ${opts.body}
+${languageSwitcher()}
+${opts.alternates?.length ? languageBodies(opts.alternates) : ''}
 </body>
 </html>`;
 }
@@ -123,7 +130,7 @@ export function eventCard(e: EventDetails, mapsUrl: string, opts: { compact?: bo
   // Without JS the link opens Google Maps; with the map-popup script the click opens a larger zoomable map instead.
   const largeSrc = escapeHtml(e.mapPreviewLargeSrc || e.mapPreviewSrc || '');
   const map = e.mapPreviewSrc
-    ? `<a class="event__map" href="${href}" target="_blank" rel="noopener" aria-label="Xem bản đồ đến ${venue}" data-map-popup data-map-large="${largeSrc}" data-maps-url="${href}" data-map-title="${venue}" data-map-address="${escapeHtml(e.address)}"><img src="${escapeHtml(e.mapPreviewSrc)}" alt="Bản đồ đến ${venue}" width="800" height="400" loading="lazy" decoding="async"></a>\n  `
+    ? `<a class="event__map" href="${href}" target="_blank" rel="noopener" aria-label="${escapeHtml(tr('Xem bản đồ đến {venue}', { venue: e.venueName }))}" data-map-popup data-map-large="${largeSrc}" data-maps-url="${href}" data-map-title="${venue}" data-map-address="${escapeHtml(e.address)}"><img src="${escapeHtml(e.mapPreviewSrc)}" alt="${escapeHtml(tr('Bản đồ đến {venue}', { venue: e.venueName }))}" width="800" height="400" loading="lazy" decoding="async"></a>\n  `
     : '';
   return `<article class="card event">
   <span class="eyebrow">${escapeHtml(e.title)}</span>
@@ -132,7 +139,7 @@ export function eventCard(e: EventDetails, mapsUrl: string, opts: { compact?: bo
   <hr class="divider">
   <p class="event__venue">${venue}${e.hallName ? ` · ${escapeHtml(e.hallName)}` : ''}</p>
   <p class="event__address">${escapeHtml(e.address)}</p>
-  ${map}<a class="btn btn--ghost" href="${href}" target="_blank" rel="noopener">Chỉ đường Google Maps</a>
+  ${map}<a class="btn btn--ghost" href="${href}" target="_blank" rel="noopener">${escapeHtml(tr('Chỉ đường Google Maps'))}</a>
 </article>`;
 }
 

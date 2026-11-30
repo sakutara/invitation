@@ -11,6 +11,7 @@ import { initParallax } from './parallax';
 import { initReveal } from './reveal';
 import { initMapPopup } from './map-popup';
 import { initEnvelopePage } from './envelope-page';
+import { currentLang, tr, LANG_PARAM, DEFAULT_LANG } from '../../shared/i18n/index';
 
 export { countdownParts } from './envelope-page';
 
@@ -48,7 +49,7 @@ export async function renderCardJpegBlob(svg: string, doc: Document = document):
   img.decoding = 'async';
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
-    img.onerror = () => reject(new Error('Không dựng được ảnh thiệp'));
+    img.onerror = () => reject(new Error(tr('Không dựng được ảnh thiệp')));
     img.src = svgToDataUrl(svg);
   });
   const canvas = doc.createElement('canvas');
@@ -106,8 +107,10 @@ function inviteUrlFor(config: WeddingConfig, search: string, win?: Window): stri
   // This page lives in a folder: the site root is one level up (works at a domain root and under a sub-path).
   const base = win?.location?.origin?.startsWith('http') ? new URL(SUBPAGE_ROOT, win.location.href).href : config.siteBaseUrl;
   const slug = new URLSearchParams(search).get(GUEST_PARAM);
-  if (slug) return buildInviteUrl(base, { slug });
-  return `${base.replace(/\/+$/, '')}/${PAGE_DIRS.invite}`;
+  const url = slug ? buildInviteUrl(base, { slug }) : `${base.replace(/\/+$/, '')}/${PAGE_DIRS.invite}`;
+  // A card made in another language opens the invitation in that language.
+  const lang = currentLang();
+  return lang === DEFAULT_LANG ? url : `${url}${url.includes('?') ? '&' : '?'}${LANG_PARAM}=${lang}`;
 }
 
 export async function initInvitePage(doc: Document = document, opts: InviteOptions = {}): Promise<GuestInvitePayload> {
@@ -134,18 +137,19 @@ export async function initInvitePage(doc: Document = document, opts: InviteOptio
   if (badge) {
     badge.hidden = !known;
     if (known) {
-      badge.textContent = group.displayVi;
+      badge.textContent = tr(group.displayVi);
       badge.className = `invite-card__badge badge--${group.side}`;
     }
   }
-  doc.title = known ? `Thiệp mời ${guest.name} · ${config.groomName} & ${config.brideName}` : `Thiệp mời · ${config.groomName} & ${config.brideName}`;
+  const couple = `${config.groomName} & ${config.brideName}`;
+  doc.title = known ? tr('Thiệp mời {name} · {couple}', { name: guest.name, couple }) : tr('Thiệp mời · {couple}', { couple });
 
   // Always show the hall map; table details + highlight only for a known guest.
   const mapHost = doc.querySelector('.seating__map');
   if (mapHost) mapHost.innerHTML = renderSeatingMapSvg(seatingZones, known ? { zoneId: seat.zoneId, seatCount: seat.seatCount, layout } : { zoneId: null, layout });
   const seatInfo = doc.querySelector<HTMLElement>('.seating__info');
   if (seatInfo) seatInfo.hidden = !known;
-  set('seating-title', known ? 'Chỗ ngồi của bạn' : 'Sơ đồ khu vực tiệc');
+  set('seating-title', known ? tr('Chỗ ngồi của bạn') : tr('Sơ đồ khu vực tiệc'));
   if (known) {
     set('zone-name', seat.zone.nameVi);
     set('seat-count', String(seat.seatCount));
@@ -170,19 +174,19 @@ export async function initInvitePage(doc: Document = document, opts: InviteOptio
   const run = (mode: SaveMode) => async (ev: Event) => {
     const btn = ev.currentTarget as HTMLButtonElement;
     btn.disabled = true;
-    if (status) status.textContent = 'Đang tạo ảnh thiệp…';
+    if (status) status.textContent = tr('Đang tạo ảnh thiệp…');
     try {
       const blob = await renderCard(withFontCss(cardSvg, await fontsReady));
       const result = await save(blob, fileName, {
         mode,
         nav: opts.nav,
         doc,
-        title: `Thiệp mời ${config.groomName} & ${config.brideName}`,
+        title: tr('Thiệp mời {couple}', { couple }),
         text: formatInvitation(guest),
       });
-      if (status) status.textContent = result === 'shared' ? 'Đã chia sẻ thiệp.' : result === 'downloaded' ? `Đã lưu ${fileName}` : '';
+      if (status) status.textContent = result === 'shared' ? tr('Đã chia sẻ thiệp.') : result === 'downloaded' ? tr('Đã lưu {file}', { file: fileName }) : '';
     } catch (e) {
-      if (status) status.textContent = `Không tạo được ảnh: ${(e as Error).message}`;
+      if (status) status.textContent = tr('Không tạo được ảnh: {error}', { error: (e as Error).message });
     } finally {
       btn.disabled = false;
     }
