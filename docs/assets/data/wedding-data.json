@@ -273,7 +273,12 @@
       "placement": "gallery",
       "sortOrder": 3,
       "focalPoint": null,
-      "crop": null,
+      "crop": {
+        "x": 0,
+        "y": 0.106047,
+        "w": 1,
+        "h": 0.666667
+      },
       "variants": [
         {
           "tier": "sm",
@@ -1088,5 +1093,5 @@
       }
     ]
   },
-  "builtAt": "2026-11-30T10:26:17.447Z"
+  "builtAt": "2026-11-30T10:30:34.137Z"
 }
