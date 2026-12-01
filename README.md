@@ -47,11 +47,10 @@ so guest phone numbers and emails are never exposed through the public URL.
 
 ## Wishes (`/chuc-phuc/`)
 
-Wishes are posted to the Apps Script Web App (`rsvpWebhookUrl`) and land in the `Loi_Chuc` tab, created on the
-first wish. To keep them in the same spreadsheet as the Google Form answers, paste `src/gas/Code.gs` into
-**that** spreadsheet's Apps Script, deploy it as a Web app (step 3 below), put the `/exec` URL in the CMS and
-rebuild. A script deployed earlier needs **Deploy → Manage deployments → New version**. RSVPs keep going to the
-Google Form as long as its Form ID is set.
+Wishes go to their own Google Form (CMS → **Google Form nhận lời chúc**: Form ID and the entry IDs of the name,
+contact and message questions). Link that form to the RSVP spreadsheet (**Responses → Link to Sheets → Select
+existing spreadsheet**) and its answers get their own tab. Without a complete form config the page posts to the
+Apps Script Web App (`rsvpWebhookUrl`) instead, which writes the `Loi_Chuc` tab (`src/gas/Code.gs`).
 
 ## Environment variables (local CMS)
 

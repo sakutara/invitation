@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderWishPage } from '../../src/frontend/templates/wish.template';
-import { validateWish, submitWish, initWishPage } from '../../src/frontend/scripts/wish';
+import { validateWish, submitWish, submitWishForm, initWishPage } from '../../src/frontend/scripts/wish';
 import { DEFAULT_CONFIG } from '../../src/shared/default-config';
 import { SEATING_ZONES } from '../../src/shared/types';
 
@@ -68,6 +68,33 @@ describe('submitWish', () => {
     await expect(submitWish(WEBHOOK, good, async () => new Response(JSON.stringify({ ok: false, error: 'Unknown action' })))).rejects.toThrow(/Unknown action/);
     await expect(submitWish(WEBHOOK, good, async () => new Response('x', { status: 500 }))).rejects.toThrow();
     await expect(submitWish('', good, vi.fn())).rejects.toThrow();
+  });
+});
+
+describe('Google Form for wishes', () => {
+  const wishForm = { formId: 'FORM123', entryFullName: '11', entryContact: '22', entryMessage: '33' };
+
+  it('posts entry.* fields to the formResponse endpoint', async () => {
+    const fetchImpl = vi.fn(async () => new Response(null));
+    await submitWishForm(wishForm, good, fetchImpl);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://docs.google.com/forms/d/e/FORM123/formResponse');
+    expect(init).toMatchObject({ method: 'POST', mode: 'no-cors' });
+    expect(Object.fromEntries(init.body as URLSearchParams)).toEqual({ 'entry.11': good.fullName, 'entry.22': good.contact, 'entry.33': good.message });
+  });
+
+  it.each([
+    ['a complete form wins over the webhook', wishForm, 'https://docs.google.com/forms/d/e/FORM123/formResponse'],
+    ['an incomplete form falls back to the webhook', { ...wishForm, entryMessage: '' }, WEBHOOK],
+  ])('%s', async (_name, form, expected) => {
+    const page = renderWishPage({ config: { ...DEFAULT_CONFIG, rsvpWebhookUrl: WEBHOOK, wishForm: form }, photos: [], seatingZones: SEATING_ZONES, builtAt: '' });
+    document.documentElement.innerHTML = page.replace(/^[\s\S]*?<html[^>]*>/, '').replace(/<\/html>\s*$/, '');
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ok: true })));
+    initWishPage(document, { fetchImpl, navigate: vi.fn(), redirectDelayMs: 60_000 });
+    fill(good);
+    submit();
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalled());
+    expect((fetchImpl.mock.calls[0] as unknown as [string])[0]).toBe(expected);
   });
 });
 

@@ -171,6 +171,8 @@ export interface WeddingConfig {
   rsvpWebhookUrl: string;
   /** Google Form receiving RSVP submissions (preferred over the webhook when formId is set). */
   rsvpForm: RsvpFormConfig;
+  /** Google Form receiving wishes (preferred over the webhook when complete). */
+  wishForm: WishFormConfig;
   /** Wording of the scroll-driven envelope invitation (invite.html). Missing keys fall back to DEFAULT_INVITATION. */
   invitation?: Partial<InvitationContent>;
 }
@@ -211,6 +213,14 @@ export interface InvitationContent {
   groomPhone: string;
   /** Bride's phone for the closing card. */
   bridePhone: string;
+}
+
+export interface WishFormConfig {
+  formId: string;
+  /** Google Form entry IDs (the number in `entry.<id>`). */
+  entryFullName: string;
+  entryContact: string;
+  entryMessage: string;
 }
 
 export interface RsvpFormConfig {

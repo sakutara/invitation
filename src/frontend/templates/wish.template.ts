@@ -25,7 +25,7 @@ export function renderWishPage(data: PageData, memory?: TranslationMemory): stri
 function wishPageParts(data: PageData) {
   const { config, photos } = rebaseAssets(data, SUBPAGE_ROOT);
 
-  const form = `<form class="rsvp__form wish__form" novalidate data-webhook="${escapeHtml(config.rsvpWebhookUrl)}">
+  const form = `<form class="rsvp__form wish__form" novalidate data-webhook="${escapeHtml(config.rsvpWebhookUrl)}" data-gform="${escapeHtml(JSON.stringify(config.wishForm ?? {}))}">
       ${field('fullName', tr('Họ và tên'), `<input id="fullName" name="fullName" type="text" autocomplete="name" required maxlength="120" placeholder="${escapeHtml(tr('Nguyễn Văn A'))}" aria-describedby="fullName-error">`)}
       ${field('contact', tr('Liên hệ'), `<input id="contact" name="contact" type="text" required maxlength="120" placeholder="${escapeHtml(tr('Số điện thoại, Zalo hoặc email'))}" aria-describedby="contact-error">`)}
       ${field('message', tr('Lời chúc'), `<textarea id="message" name="message" required maxlength="1000" rows="4" placeholder="${escapeHtml(tr('Viết lời chúc đến cô dâu chú rể…'))}" aria-describedby="message-error"></textarea>`, 'wish__field-message')}

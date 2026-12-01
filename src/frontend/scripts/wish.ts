@@ -1,6 +1,6 @@
-/** Wish form: validation, webhook submission into the Loi_Chuc tab, thank-you view, auto-return. */
+/** Wish form: validation, submission to a Google Form (or the Apps Script webhook), thank-you view, auto-return. */
 import { initReplyForm, postToWebhook, type FetchLike, type ReplyPageOptions, type Validation } from './reply-form';
-import type { WishSubmission } from '../../shared/types';
+import type { WishFormConfig, WishSubmission } from '../../shared/types';
 import { tr } from '../../shared/i18n/index';
 
 export type WishField = 'fullName' | 'contact' | 'message';
@@ -24,6 +24,25 @@ export async function submitWish(webhookUrl: string, wish: WishSubmission, fetch
   await postToWebhook(webhookUrl, { action: 'WISH_ADD', ...wish }, fetchImpl, tr('Không gửi được lời chúc'));
 }
 
+/** Submit to a Google Form via its public formResponse endpoint (opaque no-cors response). */
+export async function submitWishForm(form: WishFormConfig, wish: WishSubmission, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<void> {
+  const body = new URLSearchParams({
+    [`entry.${form.entryFullName}`]: wish.fullName,
+    [`entry.${form.entryContact}`]: wish.contact,
+    [`entry.${form.entryMessage}`]: wish.message,
+  });
+  await fetchImpl(`https://docs.google.com/forms/d/e/${form.formId}/formResponse`, { method: 'POST', mode: 'no-cors', body });
+}
+
+function parseWishForm(raw: string | undefined): WishFormConfig | null {
+  try {
+    const f = JSON.parse(raw || '{}') as Partial<WishFormConfig>;
+    return f.formId && f.entryFullName && f.entryContact && f.entryMessage ? (f as WishFormConfig) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function initWishPage(doc: Document = document, opts: ReplyPageOptions = {}): void {
   initReplyForm<WishField, WishSubmission>(
     doc,
@@ -32,7 +51,9 @@ export function initWishPage(doc: Document = document, opts: ReplyPageOptions = 
       validate: validateWish,
       submitLabel: () => tr('Gửi lời chúc'),
       send: async (form, wish) => {
-        await submitWish(form.dataset.webhook ?? '', wish, opts.fetchImpl);
+        const gform = parseWishForm(form.dataset.gform);
+        if (gform) await submitWishForm(gform, wish, opts.fetchImpl);
+        else await submitWish(form.dataset.webhook ?? '', wish, opts.fetchImpl);
         return tr('{name} ơi, chúng mình đã nhận được lời chúc của bạn. Cảm ơn bạn thật nhiều!', { name: wish.fullName });
       },
     },

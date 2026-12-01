@@ -58,6 +58,7 @@ export const DEFAULT_CONFIG: WeddingConfig = {
     entryRelationship: '1545696181',
     entryAttendees: '261159171',
   },
+  wishForm: { formId: '', entryFullName: '', entryContact: '', entryMessage: '' },
   invitation: { ...DEFAULT_INVITATION },
 };
 

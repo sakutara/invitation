@@ -58,6 +58,7 @@ function render(config) {
     ),
     invitationSection(),
     googleFormSection(),
+    wishFormSection(),
     h(
       'details',
       { class: 'mt-2' },
@@ -131,6 +132,20 @@ function googleFormSection() {
     }),
     row(...FORM_ENTRIES.slice(0, 2).map(([k, label]) => f(`rsvpForm.${k}`, `Mã ô "${label}"`, { digits: true, hint: 'Số sau entry. trong link điền sẵn' }))),
     row(...FORM_ENTRIES.slice(2).map(([k, label]) => f(`rsvpForm.${k}`, `Mã ô "${label}"`, { digits: true, hint: 'Số sau entry. trong link điền sẵn' }))),
+  );
+}
+
+const WISH_ENTRIES = [
+  ['entryFullName', 'Họ và tên'],
+  ['entryContact', 'Liên hệ'],
+  ['entryMessage', 'Lời chúc'],
+];
+
+function wishFormSection() {
+  return section(
+    'Google Form nhận lời chúc',
+    f('wishForm.formId', 'Form ID', { hint: 'Chuỗi trong link form (dán cả link cũng được). Để trống = gửi qua webhook Apps Script.' }),
+    row(...WISH_ENTRIES.map(([k, label]) => f(`wishForm.${k}`, `Mã ô "${label}"`, { digits: true, hint: 'Số sau entry. trong link điền sẵn' }))),
   );
 }
 
@@ -267,6 +282,12 @@ function collect() {
       entryPhone: v('rsvpForm.entryPhone'),
       entryRelationship: v('rsvpForm.entryRelationship'),
       entryAttendees: v('rsvpForm.entryAttendees'),
+    },
+    wishForm: {
+      formId: parseFormId(v('wishForm.formId')),
+      entryFullName: v('wishForm.entryFullName'),
+      entryContact: v('wishForm.entryContact'),
+      entryMessage: v('wishForm.entryMessage'),
     },
   };
 }
