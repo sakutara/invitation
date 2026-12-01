@@ -135,6 +135,7 @@ export interface RsvpSubmission {
 
 export interface WishSubmission {
   fullName: string;
+  /** Relationship to the couple (label, as in the RSVP). Sent under the form's "Liên hệ" question. */
   contact: string;
   message: string;
 }

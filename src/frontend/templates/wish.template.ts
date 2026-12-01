@@ -1,6 +1,6 @@
 /** Trang Gửi Lời Chúc — dist/chuc-phuc/index.html (same stationery and single viewport as the RSVP page). */
 import { escapeHtml } from '../../shared/html';
-import type { WeddingData } from '../../shared/types';
+import { RELATIONSHIP_GROUPS, RELATIONSHIP_KEYS, type WeddingData } from '../../shared/types';
 import { rebaseAssets, SUBPAGE_ROOT } from '../../shared/routes';
 import { documentShell } from './partials';
 import { field, replyCard } from './reply.partials';
@@ -25,9 +25,11 @@ export function renderWishPage(data: PageData, memory?: TranslationMemory): stri
 function wishPageParts(data: PageData) {
   const { config, photos } = rebaseAssets(data, SUBPAGE_ROOT);
 
+  const options = RELATIONSHIP_KEYS.map((k) => `<option value="${k}">${escapeHtml(tr(RELATIONSHIP_GROUPS[k].displayVi))}</option>`).join('');
+
   const form = `<form class="rsvp__form wish__form" novalidate data-webhook="${escapeHtml(config.rsvpWebhookUrl)}" data-gform="${escapeHtml(JSON.stringify(config.wishForm ?? {}))}">
       ${field('fullName', tr('Họ và tên'), `<input id="fullName" name="fullName" type="text" autocomplete="name" required maxlength="120" placeholder="${escapeHtml(tr('Nguyễn Văn A'))}" aria-describedby="fullName-error">`)}
-      ${field('contact', tr('Liên hệ'), `<input id="contact" name="contact" type="text" required maxlength="120" placeholder="${escapeHtml(tr('Số điện thoại, Zalo hoặc email'))}" aria-describedby="contact-error">`)}
+      ${field('relationship', tr('Bạn là'), `<select id="relationship" name="relationship" required aria-describedby="relationship-error"><option value="">${escapeHtml(tr('Chọn…'))}</option>${options}</select>`)}
       ${field('message', tr('Lời chúc'), `<textarea id="message" name="message" required maxlength="1000" rows="4" placeholder="${escapeHtml(tr('Viết lời chúc đến cô dâu chú rể…'))}" aria-describedby="message-error"></textarea>`, 'wish__field-message')}
       <button class="btn rsvp__submit" type="submit">${escapeHtml(tr('Gửi lời chúc'))}</button>
       <p class="rsvp__message" role="alert"></p>

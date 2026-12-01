@@ -1,22 +1,24 @@
 /** Wish form: validation, submission to a Google Form (or the Apps Script webhook), thank-you view, auto-return. */
 import { initReplyForm, postToWebhook, type FetchLike, type ReplyPageOptions, type Validation } from './reply-form';
 import type { WishFormConfig, WishSubmission } from '../../shared/types';
+import { resolveRelationship } from '../../shared/guest-codec';
+import { RELATIONSHIP_GROUPS } from '../../shared/types';
 import { tr } from '../../shared/i18n/index';
 
-export type WishField = 'fullName' | 'contact' | 'message';
+export type WishField = 'fullName' | 'relationship' | 'message';
 
 export function validateWish(v: Record<WishField, string>): Validation<WishField, WishSubmission> {
   const errors: Partial<Record<WishField, string>> = {};
   const line = (s: string) => String(s ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
   const fullName = line(v.fullName);
-  const contact = line(v.contact);
+  const rel = resolveRelationship(v.relationship);
   const message = String(v.message ?? '').normalize('NFC').replace(/\r\n?/g, '\n').trim();
   if (fullName.length < 2) errors.fullName = tr('Vui lòng nhập họ và tên.');
-  if (contact.length < 3) errors.contact = tr('Vui lòng nhập thông tin liên hệ.');
+  if (!v.relationship || !rel) errors.relationship = tr('Vui lòng chọn mối quan hệ.');
   if (!message) errors.message = tr('Vui lòng nhập lời chúc.');
   else if (message.length > 1000) errors.message = tr('Lời chúc tối đa 1000 ký tự.');
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, errors, submission: { fullName, contact, message } };
+  return { ok: true, errors, submission: { fullName, contact: RELATIONSHIP_GROUPS[rel!].labelVi, message } };
 }
 
 export async function submitWish(webhookUrl: string, wish: WishSubmission, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<void> {
@@ -47,7 +49,7 @@ export function initWishPage(doc: Document = document, opts: ReplyPageOptions = 
   initReplyForm<WishField, WishSubmission>(
     doc,
     {
-      fields: ['fullName', 'contact', 'message'],
+      fields: ['fullName', 'relationship', 'message'],
       validate: validateWish,
       submitLabel: () => tr('Gửi lời chúc'),
       send: async (form, wish) => {

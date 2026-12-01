@@ -860,12 +860,12 @@ test.describe('Wishes page (chuc-phuc/)', () => {
       await expect(page.locator('form.wish__form button[type="submit"]'), `${w}x${h}`).toBeInViewport({ ratio: 1 });
     }
     await page.getByLabel('Họ và tên').fill('Nguyễn Văn An');
-    await page.getByLabel('Liên hệ').fill('0905 123 456');
+    await page.getByLabel('Bạn là').selectOption('groom_friends');
     await page.getByLabel('Lời chúc', { exact: true }).fill('Chúc hai bạn trăm năm hạnh phúc!');
     await page.getByRole('button', { name: 'Gửi lời chúc' }).click();
     await expect(page.locator('.rsvp__stage')).toHaveClass(/is-sending/);
     await expect(page.locator('.rsvp__thanks')).toContainText('Nguyễn Văn An');
-    expect(requests).toEqual([{ action: 'WISH_ADD', fullName: 'Nguyễn Văn An', contact: '0905 123 456', message: 'Chúc hai bạn trăm năm hạnh phúc!' }]);
+    expect(requests).toEqual([{ action: 'WISH_ADD', fullName: 'Nguyễn Văn An', contact: 'bạn bè chú rể', message: 'Chúc hai bạn trăm năm hạnh phúc!' }]);
     await page.waitForURL((u) => u.pathname === '/', { timeout: 10_000 });
   });
 
@@ -874,7 +874,7 @@ test.describe('Wishes page (chuc-phuc/)', () => {
     await page.route(fixture().webhook, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true }) }));
     await page.goto('chuc-phuc/');
     await page.getByLabel('Họ và tên').fill('An Nguyễn');
-    await page.getByLabel('Liên hệ').fill('an@example.com');
+    await page.getByLabel('Bạn là').selectOption('other');
     await page.getByLabel('Lời chúc', { exact: true }).fill('Chúc mừng!');
     await page.getByRole('button', { name: 'Gửi lời chúc' }).click();
     await expect(page.locator('.rsvp__thanks')).toBeVisible();
