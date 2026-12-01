@@ -377,6 +377,22 @@ function closingCard(config: WeddingConfig): string {
             ${phones ? `<ul class="closing-card__phones">${phones}</ul>` : ''}`;
 }
 
+/** "Lời chúc": the same card in an envelope, leading to chuc-phuc/ (announcement page, above the RSVP). */
+export function wishCtaSection(config: WeddingConfig): string {
+  const inv = resolveInvitation(config);
+  const card = `<div class="letter-env__card rsvp-cta__panel">
+            <span class="eyebrow">${escapeHtml(tr('Sổ lời chúc'))}</span>
+            <h2 class="rsvp-cta__title script">${escapeHtml(inv.wishTitle)}</h2>
+            <p class="rsvp-cta__note">${escapeHtml(keepWords(inv.wishNote))}</p>
+            <a class="btn" href="${PAGE_DIRS.wish}" data-cta="wish">${escapeHtml(tr('Gửi lời chúc'))}</a>
+          </div>`;
+  return `
+  <section id="wish-cta" class="section reply-section" data-scroll-progress data-scroll-span="1.1">
+    ${floralSpray('reply-section__floral reply-section__floral--l')}${floralSpray('reply-section__floral reply-section__floral--r', '', 'h')}
+    <div class="container reply-wrap">${letterEnvelope(card, inv.monogram, 'wish')}</div>
+  </section>`;
+}
+
 /** "Hồi âm": the reply card in its envelope, with the closing note under it (announcement page). */
 export function rsvpCtaSection(config: WeddingConfig, linkAttrs = ''): string {
   const inv = resolveInvitation(config);

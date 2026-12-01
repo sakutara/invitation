@@ -4,7 +4,7 @@
  */
 import type { PhotoRecord, WeddingConfig } from './types';
 
-export const PAGE_DIRS = { invite: 'thiep-moi/', rsvp: 'dang-ky/' } as const;
+export const PAGE_DIRS = { invite: 'thiep-moi/', rsvp: 'dang-ky/', wish: 'chuc-phuc/' } as const;
 
 /** Pre-folder file names, kept as redirects so links and QR codes already sent keep working. */
 export const LEGACY_PAGES: Record<string, string> = { 'invite.html': PAGE_DIRS.invite, 'rsvp.html': PAGE_DIRS.rsvp };

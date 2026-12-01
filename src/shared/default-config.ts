@@ -17,6 +17,8 @@ export const DEFAULT_INVITATION: InvitationContent = {
   calendarTitle: 'Ngày chung đôi',
   countdownTitle: 'Hẹn gặp bạn trong ngày vui',
   countdownDoneText: 'Cảm ơn bạn đã cùng chung vui',
+  wishTitle: 'Gửi lời chúc đến chúng mình',
+  wishNote: 'Mỗi lời chúc của bạn là một món quà quý cho ngày vui của chúng mình.',
   rsvpTitle: 'Bạn sẽ đến chung vui chứ?',
   rsvpNote: 'Mong bạn xác nhận tham dự để chúng mình chuẩn bị chu đáo nhất.',
   closingTitle: 'Thân thương',

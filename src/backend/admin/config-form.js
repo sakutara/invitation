@@ -65,7 +65,7 @@ function render(config) {
       section(
         'Kỹ thuật',
         f('siteBaseUrl', 'Địa chỉ website'),
-        f('rsvpWebhookUrl', 'Webhook Google Apps Script (đồng bộ danh sách khách)'),
+        f('rsvpWebhookUrl', 'Webhook Google Apps Script (nhận lời chúc, đồng bộ danh sách khách)'),
         f('googleMapsEmbedUrl', 'Link nhúng bản đồ (iframe)'),
       ),
     ),
@@ -96,6 +96,8 @@ const INVITATION_FIELDS = [
   ['calendarTitle', 'Tiêu đề lịch'],
   ['countdownTitle', 'Câu dưới đồng hồ đếm ngược'],
   ['countdownDoneText', 'Câu khi đã tới ngày cưới'],
+  ['wishTitle', 'Tiêu đề gửi lời chúc'],
+  ['wishNote', 'Ghi chú gửi lời chúc'],
   ['rsvpTitle', 'Tiêu đề xác nhận tham dự'],
   ['rsvpNote', 'Ghi chú xác nhận', 'Vd. Vui lòng phản hồi trước ngày 01/01/2027'],
   ['closingTitle', 'Lời kết'],

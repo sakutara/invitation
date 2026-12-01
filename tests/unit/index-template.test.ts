@@ -71,7 +71,7 @@ describe('index.html (Announcement page)', () => {
   it('lays the page out as envelope, schedule + calendar, families, story + gallery, countdown, reply', () => {
     const doc = render([photo('h', 'hero'), photo('s', 'story')]);
     expect([...doc.querySelectorAll('main > section')].map((s) => s.id)).toEqual(['envelope']);
-    expect([...doc.querySelectorAll('main > .page-paper > section')].map((s) => s.id)).toEqual(['schedule', 'family', 'story', 'countdown', 'rsvp-cta']);
+    expect([...doc.querySelectorAll('main > .page-paper > section')].map((s) => s.id)).toEqual(['schedule', 'family', 'story', 'countdown', 'wish-cta', 'rsvp-cta']);
     expect(doc.querySelector('#story #gallery')).not.toBeNull();
     expect(doc.querySelector('#rsvp-cta #closing')).not.toBeNull();
     const speeds = [...doc.querySelectorAll('[data-parallax-speed]')].map((e) => e.getAttribute('data-parallax-speed'));
@@ -108,6 +108,12 @@ describe('index.html (Announcement page)', () => {
     const ctas = [...render().querySelectorAll('a.btn[href="dang-ky/"]')];
     expect(ctas).toHaveLength(1);
     expect(ctas[0].getAttribute('data-cta')).toBe('rsvp-bottom');
+  });
+
+  it('puts the wish card with its button right above the RSVP card', () => {
+    const doc = render();
+    expect(doc.querySelector('#wish-cta')!.nextElementSibling!.id).toBe('rsvp-cta');
+    expect(doc.querySelectorAll('#wish-cta a.btn[href="chuc-phuc/"]')).toHaveLength(1);
   });
 
   it('renders a responsive gallery that adapts to any number of photos', () => {

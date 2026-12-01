@@ -16,7 +16,7 @@ async function noHorizontalOverflow(page: Page) {
 }
 
 test.describe('Fluid layout & Navy-Burgundy theme', () => {
-  for (const path of ['index.html', 'dang-ky/', `thiep-moi/?khach=${fixture().slug}`]) {
+  for (const path of ['index.html', 'dang-ky/', 'chuc-phuc/', `thiep-moi/?khach=${fixture().slug}`]) {
     test(`${path.split('?')[0]} has no horizontal overflow at 360/390/768/1920 and uses palette tokens`, async ({ page }) => {
       for (const [w, h] of [[360, 640], [390, 844], [768, 1024], [1920, 1080]]) {
         await page.setViewportSize({ width: w, height: h });
@@ -839,6 +839,46 @@ test.describe('RSVP page (dang-ky/)', () => {
     await expect(page.locator('#phone')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#fullName')).toHaveAttribute('aria-invalid', 'true');
     expect(called).toBe(false);
+  });
+});
+
+test.describe('Wishes page (chuc-phuc/)', () => {
+  test('is reached from the card above the RSVP, fits one viewport, flies the envelope and returns home', async ({ page }) => {
+    const requests: any[] = [];
+    await page.route(fixture().webhook, async (route) => {
+      requests.push(JSON.parse(route.request().postData() ?? '{}'));
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, operation: 'INSERTED' }) });
+    });
+    await page.goto('index.html');
+    await page.locator('a[data-cta="wish"]').click();
+    await expect(page).toHaveURL(/\/chuc-phuc\/$/);
+    for (const [w, h] of [[360, 640], [390, 844], [844, 390], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await noHorizontalOverflow(page);
+      const dims = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: window.innerHeight }));
+      expect(dims.sh).toBeLessThanOrEqual(dims.ih);
+      await expect(page.locator('form.wish__form button[type="submit"]'), `${w}x${h}`).toBeInViewport({ ratio: 1 });
+    }
+    await page.getByLabel('Họ và tên').fill('Nguyễn Văn An');
+    await page.getByLabel('Liên hệ').fill('0905 123 456');
+    await page.getByLabel('Lời chúc', { exact: true }).fill('Chúc hai bạn trăm năm hạnh phúc!');
+    await page.getByRole('button', { name: 'Gửi lời chúc' }).click();
+    await expect(page.locator('.rsvp__stage')).toHaveClass(/is-sending/);
+    await expect(page.locator('.rsvp__thanks')).toContainText('Nguyễn Văn An');
+    expect(requests).toEqual([{ action: 'WISH_ADD', fullName: 'Nguyễn Văn An', contact: '0905 123 456', message: 'Chúc hai bạn trăm năm hạnh phúc!' }]);
+    await page.waitForURL((u) => u.pathname === '/', { timeout: 10_000 });
+  });
+
+  test('skips the send animation under prefers-reduced-motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route(fixture().webhook, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true }) }));
+    await page.goto('chuc-phuc/');
+    await page.getByLabel('Họ và tên').fill('An Nguyễn');
+    await page.getByLabel('Liên hệ').fill('an@example.com');
+    await page.getByLabel('Lời chúc', { exact: true }).fill('Chúc mừng!');
+    await page.getByRole('button', { name: 'Gửi lời chúc' }).click();
+    await expect(page.locator('.rsvp__thanks')).toBeVisible();
+    await expect(page.locator('.rsvp__stage')).not.toHaveClass(/is-sending|is-sent/); // same as the RSVP page: no motion
   });
 });
 

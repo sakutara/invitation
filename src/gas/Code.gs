@@ -7,11 +7,14 @@
  * Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone.
  *
  * Public action (no token):  RSVP upsert  { fullName, phone, relationship, attendees }
+ * Public action (no token):  WISH_ADD     { action, fullName, contact, message }  -> tab Loi_Chuc (created on first wish)
  * Admin actions (token):     SYNC_INVITATION_LIST, UPDATE_INVITATION_LINKS
  */
 
 var SHEET_RSVP = 'RSVP_Responses';
 var SHEET_INVITES = 'Invitation_List';
+var SHEET_WISHES = 'Loi_Chuc';
+var WISH_HEADERS = ['Created_At', 'Full_Name', 'Contact', 'Message'];
 var RSVP_HEADERS = ['Phone_Unique', 'Full_Name', 'Relationship', 'Attendees_Count', 'Created_At', 'Updated_At'];
 var INVITE_HEADERS = ['Row_ID', 'Salutation', 'Guest_Name', 'Relationship', 'Count', 'Phone', 'Email', 'Short_ID', 'Invite_URL', 'Card_JPG_Status'];
 var RELATIONSHIPS = {
@@ -98,6 +101,20 @@ function upsertRsvp_(payload) {
   return { operation: 'INSERTED', phone: phone, row: lastRow + 1 };
 }
 
+function addWish_(payload) {
+  var fullName = String(payload.fullName || '').trim().replace(/\s+/g, ' ');
+  if (!fullName || fullName.length > 120) throw new Error('Invalid fullName');
+  var contact = String(payload.contact || '').trim().replace(/\s+/g, ' ');
+  if (!contact || contact.length > 120) throw new Error('Invalid contact');
+  var message = String(payload.message || '').trim();
+  if (!message || message.length > 1000) throw new Error('Invalid message (1..1000 characters)');
+
+  var sheet = getOrCreateSheet_(SHEET_WISHES, WISH_HEADERS);
+  // The apostrophe keeps the contact as text, so a phone number keeps its leading 0.
+  sheet.appendRow([new Date().toISOString(), safeCell_(fullName), "'" + contact, safeCell_(message)]);
+  return { operation: 'INSERTED', row: sheet.getLastRow() };
+}
+
 function requireAdmin_(payload) {
   var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
   if (!expected || !payload.adminToken || String(payload.adminToken) !== expected) throw new Error('Unauthorized');
@@ -157,6 +174,8 @@ function doPost(e) {
     var result;
     if (action === 'RSVP_UPSERT') {
       result = upsertRsvp_(payload);
+    } else if (action === 'WISH_ADD') {
+      result = addWish_(payload);
     } else if (action === 'SYNC_INVITATION_LIST') {
       requireAdmin_(payload);
       result = { rows: listInvitations_() };

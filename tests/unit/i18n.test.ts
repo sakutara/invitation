@@ -8,6 +8,7 @@ import { UI } from '../../src/shared/i18n/ui';
 import { localizeData, missingStrings, type TranslationMemory } from '../../src/shared/i18n/content';
 import { parseReply, translateContent } from '../../src/backend/translator';
 import { renderIndexPage } from '../../src/frontend/templates/index.template';
+import { renderWishPage } from '../../src/frontend/templates/wish.template';
 import { renderRsvpPage } from '../../src/frontend/templates/rsvp.template';
 import { renderInvitePage } from '../../src/frontend/templates/invite.template';
 import { formatViDateTime } from '../../src/shared/date-format';
@@ -86,8 +87,8 @@ describe('language selection', () => {
     expect(state(open(html, 'https://x.test/?lang=fr', 'en'))).toMatchObject({ lang: 'en', story: 'Our English story', pressed: 'en' });
   });
 
-  it('renders all three pages with a switcher in each language', () => {
-    for (const page of [html, renderRsvpPage(data, memory), renderInvitePage(data, memory)]) {
+  it('renders every page with a switcher in each language', () => {
+    for (const page of [html, renderRsvpPage(data, memory), renderWishPage(data, memory), renderInvitePage(data, memory)]) {
       const dom = open(page, 'https://x.test/?lang=en');
       expect(dom.window.document.querySelectorAll('.lang-switch [data-set-lang]')).toHaveLength(2);
       expect(dom.window.document.documentElement.hasAttribute('data-lang-pending')).toBe(false);

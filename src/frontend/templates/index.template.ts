@@ -4,7 +4,7 @@ import { formatViDateTime } from '../../shared/date-format';
 import type { WeddingData } from '../../shared/types';
 import { documentShell, firstPhoto, picture, variant } from './partials';
 import { gallerySlideshow } from './gallery.partials';
-import { countdownSection, envelopeScene, familiesSection, musicPlayer, rsvpCtaSection, scheduleSection, storySection } from './envelope.partials';
+import { countdownSection, envelopeScene, familiesSection, musicPlayer, rsvpCtaSection, scheduleSection, storySection, wishCtaSection } from './envelope.partials';
 import { tr, TARGET_LANGS, withLang } from '../../shared/i18n/index';
 import { localizeData, type TranslationMemory } from '../../shared/i18n/content';
 import { languageSwitcher, type LocalizedBody } from './lang.partials';
@@ -38,6 +38,7 @@ ${scheduleSection(config, photos)}
 ${familiesSection(config)}
 ${storySection(config, photos, gallerySlideshow(gallery))}
 ${countdownSection(config)}
+${wishCtaSection(config)}
 ${rsvpCtaSection(config, 'data-cta="rsvp-bottom"')}
 </div>
 </main>

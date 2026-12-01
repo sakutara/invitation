@@ -56,6 +56,7 @@ function seedPages(): void {
   write('docs/index.html', '<!doctype html><title>home</title>');
   write('docs/thiep-moi/index.html', '<!doctype html><title>invite</title>');
   write('docs/dang-ky/index.html', '<!doctype html><title>rsvp</title>');
+  write('docs/chuc-phuc/index.html', '<!doctype html><title>wish</title>');
   write('docs/assets/app.js', 'console.log(1);');
 }
 

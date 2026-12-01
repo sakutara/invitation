@@ -23,7 +23,7 @@ if [ -z "${SKIP_BUILD:-}" ]; then
   WEDDING_DIST=docs npm run --silent build
 fi
 
-for page in index.html thiep-moi/index.html dang-ky/index.html; do
+for page in index.html thiep-moi/index.html dang-ky/index.html chuc-phuc/index.html; do
   [ -f "$DOCS/$page" ] || { echo "Missing $DOCS/$page — build failed?" >&2; exit 1; }
 done
 

@@ -9,6 +9,7 @@ import { buildGuestsMap, type GuestsMap } from '../shared/guest-codec';
 import type { WeddingData } from '../shared/types';
 import { renderIndexPage } from '../frontend/templates/index.template';
 import { renderRsvpPage } from '../frontend/templates/rsvp.template';
+import { renderWishPage } from '../frontend/templates/wish.template';
 import { renderInvitePage } from '../frontend/templates/invite.template';
 import { buildIcs } from '../shared/wedding-calendar';
 import { LEGACY_PAGES, PAGE_DIRS } from '../shared/routes';
@@ -16,7 +17,7 @@ import { loadMemory } from './translator';
 
 export const PROJECT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FRONTEND = join(PROJECT_ROOT, 'src/frontend');
-const SCRIPT_ENTRIES = ['index', 'rsvp', 'invite'];
+const SCRIPT_ENTRIES = ['index', 'rsvp', 'wish', 'invite'];
 /** English translations of the CMS content (filled by `npm run build`, editable by hand). */
 export const TRANSLATIONS_PATH = join(PROJECT_ROOT, 'i18n/content.json');
 
@@ -123,6 +124,7 @@ export class StaticBuilder {
     const files: Record<string, string | Buffer> = {
       'index.html': renderIndexPage(publicData, memory),
       [`${PAGE_DIRS.rsvp}index.html`]: renderRsvpPage(publicData, memory),
+      [`${PAGE_DIRS.wish}index.html`]: renderWishPage(publicData, memory),
       [`${PAGE_DIRS.invite}index.html`]: renderInvitePage(publicData, memory),
       ...Object.fromEntries(Object.entries(LEGACY_PAGES).map(([file, target]) => [file, redirectPage(target)])),
       'assets/data/wedding-data.json': JSON.stringify(publicData, null, 2),

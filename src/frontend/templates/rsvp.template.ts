@@ -1,19 +1,14 @@
 /** Trang Đăng Ký — dist/dang-ky/index.html (single 100dvh viewport, no vertical scroll). */
 import { escapeHtml } from '../../shared/html';
-import { formatViDateTime } from '../../shared/date-format';
 import { RELATIONSHIP_GROUPS, RELATIONSHIP_KEYS, type WeddingData } from '../../shared/types';
 import { rebaseAssets, SUBPAGE_ROOT } from '../../shared/routes';
-import { documentShell, firstPhoto, floralSpray, picture } from './partials';
-import { flapSvg, pocketSvg } from './envelope.partials';
+import { documentShell } from './partials';
+import { field, replyCard } from './reply.partials';
 import { tr, TARGET_LANGS, withLang } from '../../shared/i18n/index';
 import { localizeData, type TranslationMemory } from '../../shared/i18n/content';
 import { languageSwitcher, type LocalizedBody } from './lang.partials';
 
 type PageData = Omit<WeddingData, 'guests'> & { builtAt?: string };
-
-function field(id: string, label: string, control: string): string {
-  return `<div class="field"><label for="${id}">${label}</label>${control}<span class="field__error" id="${id}-error" aria-live="polite"></span></div>`;
-}
 
 /** `memory` adds the English version of the page (translated CMS content from the memory). */
 export function renderRsvpPage(data: PageData, memory?: TranslationMemory): string {
@@ -29,20 +24,9 @@ export function renderRsvpPage(data: PageData, memory?: TranslationMemory): stri
 
 function rsvpPageParts(data: PageData) {
   const { config, photos } = rebaseAssets(data, SUBPAGE_ROOT);
-  const bg = firstPhoto(photos, 'rsvp_background', 'hero', 'gallery');
-  const wedding = formatViDateTime(config.reception.datetime || config.ceremony.datetime);
   const options = RELATIONSHIP_KEYS.map((k) => `<option value="${k}">${escapeHtml(tr(RELATIONSHIP_GROUPS[k].displayVi))}</option>`).join('');
 
-  const body = `
-<main class="rsvp" id="rsvp">
-  <div class="rsvp__bg">${bg ? picture(bg, { sizes: '100vw', alt: '', lazy: false, fallbackTier: 'lg' }) : ''}</div>
-  <div class="rsvp__stage">
-  <div class="rsvp-env__back" data-envelope aria-hidden="true"></div>
-  <section class="rsvp__panel" aria-labelledby="rsvp-title">
-    ${floralSpray('rsvp__floral rsvp__floral--tr', '', 'both')}
-    <h1 class="rsvp__title" id="rsvp-title">${escapeHtml(tr('Xác nhận tham dự'))}</h1>
-    <p class="rsvp__lead">${escapeHtml(config.groomName)} &amp; ${escapeHtml(config.brideName)} · ${escapeHtml(`${wedding.weekday}, ${wedding.date}`)}</p>
-    <form class="rsvp__form" novalidate data-webhook="${escapeHtml(config.rsvpWebhookUrl)}" data-gform="${escapeHtml(JSON.stringify(config.rsvpForm ?? {}))}">
+  const form = `<form class="rsvp__form" novalidate data-webhook="${escapeHtml(config.rsvpWebhookUrl)}" data-gform="${escapeHtml(JSON.stringify(config.rsvpForm ?? {}))}">
       ${field('fullName', tr('Họ và tên'), `<input id="fullName" name="fullName" type="text" autocomplete="name" required maxlength="120" placeholder="${escapeHtml(tr('Nguyễn Văn A'))}" aria-describedby="fullName-error">`)}
       ${field('phone', tr('Số điện thoại'), `<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09xx xxx xxx" aria-describedby="phone-error">`)}
       <div class="rsvp__row">
@@ -51,19 +35,8 @@ function rsvpPageParts(data: PageData) {
       </div>
       <button class="btn rsvp__submit" type="submit">${escapeHtml(tr('Gửi xác nhận'))}</button>
       <p class="rsvp__message" role="alert"></p>
-    </form>
-    <div class="rsvp__thanks" hidden tabindex="-1">
-      <h2>${escapeHtml(tr('Cảm ơn bạn!'))}</h2>
-      <p class="rsvp__thanks-text"></p>
-      <p class="rsvp__countdown"></p>
-      <a class="btn btn--ghost btn--ink" href="${SUBPAGE_ROOT}">${escapeHtml(tr('Về trang báo hỉ'))}</a>
-    </div>
-    <a class="rsvp__back" href="${SUBPAGE_ROOT}">${escapeHtml(tr('← Quay lại trang báo hỉ'))}</a>
-  </section>
-  <div class="rsvp-env__pocket" data-envelope aria-hidden="true">${pocketSvg('rsvp-env__svg')}${floralSpray('rsvp-env__floral')}</div>
-  <div class="rsvp-env__flap" data-envelope aria-hidden="true">${flapSvg('rsvp-env__svg', 150)}</div>
-  </div>
-</main>`;
+    </form>`;
+  const body = replyCard(config, photos, tr('Xác nhận tham dự'), form);
 
   const couple = `${config.groomName} & ${config.brideName}`;
   return {

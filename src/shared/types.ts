@@ -133,6 +133,12 @@ export interface RsvpSubmission {
   attendees: number;
 }
 
+export interface WishSubmission {
+  fullName: string;
+  contact: string;
+  message: string;
+}
+
 export interface EventDetails {
   title: string;
   /** ISO-8601 local datetime, e.g. 2027-01-16T11:00:00+07:00 */
@@ -161,7 +167,7 @@ export interface WeddingConfig {
   googleMapsEmbedUrl?: string;
   /** Public base URL of the deployed static site, used for invite URLs + QR codes. */
   siteBaseUrl: string;
-  /** Google Apps Script Web App URL receiving RSVP submissions. */
+  /** Google Apps Script Web App URL receiving wishes (and RSVP submissions when no Google Form is set). */
   rsvpWebhookUrl: string;
   /** Google Form receiving RSVP submissions (preferred over the webhook when formId is set). */
   rsvpForm: RsvpFormConfig;
@@ -195,6 +201,8 @@ export interface InvitationContent {
   calendarTitle: string;
   countdownTitle: string;
   countdownDoneText: string;
+  wishTitle: string;
+  wishNote: string;
   rsvpTitle: string;
   rsvpNote: string;
   closingTitle: string;

@@ -7,8 +7,10 @@ import { serveStatic } from '../src/backend/server';
 
 const port = Number(process.argv[2] ?? 4180);
 const { shortId } = await buildE2eSite();
-const rsvp = join(E2E_DIST, 'dang-ky/index.html');
-await writeFile(rsvp, (await readFile(rsvp, 'utf8')).replaceAll(E2E_WEBHOOK, '/__mock-rsvp'));
+for (const page of ['dang-ky/index.html', 'chuc-phuc/index.html']) {
+  const file = join(E2E_DIST, page);
+  await writeFile(file, (await readFile(file, 'utf8')).replaceAll(E2E_WEBHOOK, '/__mock-rsvp'));
+}
 
 http
   .createServer(async (req, res) => {

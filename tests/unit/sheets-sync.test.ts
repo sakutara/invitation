@@ -7,6 +7,29 @@ import { computeShortId, decodeGuestToken } from '../../src/shared/guest-codec';
 
 const FIRST = { fullName: 'Nguyễn Văn An', phone: '+84 905 123 456', relationship: 'bạn bè chú rể', attendees: 2 };
 
+describe('Code.gs doPost — wishes', () => {
+  const WISH = { action: 'WISH_ADD', fullName: 'Nguyễn Văn An', contact: '0905123456', message: 'Chúc mừng!\nTrăm năm.' };
+
+  it('creates the Loi_Chuc tab on the first wish and appends every later one', () => {
+    const gas = createGasSandbox();
+    expect(gas.post(WISH)).toMatchObject({ ok: true, operation: 'INSERTED', row: 2 });
+    expect(gas.post(WISH)).toMatchObject({ ok: true, row: 3 });
+    const rows = gas.sheets.Loi_Chuc.rows;
+    expect(rows[0]).toEqual(['Created_At', 'Full_Name', 'Contact', 'Message']);
+    expect(rows).toHaveLength(3);
+    expect(rows[1].slice(1)).toEqual(['Nguyễn Văn An', "'0905123456", 'Chúc mừng!\nTrăm năm.']);
+    expect(gas.sheets.RSVP_Responses).toBeUndefined();
+  });
+
+  it('neutralises formulas and rejects empty or oversized fields', () => {
+    const gas = createGasSandbox();
+    expect(gas.post({ ...WISH, message: '=HYPERLINK("http://x")' }).ok).toBe(true);
+    expect(gas.sheets.Loi_Chuc.rows[1][3]).toBe('\'=HYPERLINK("http://x")');
+    for (const bad of [{ fullName: ' ' }, { contact: '' }, { message: '  ' }, { message: 'x'.repeat(1001) }]) expect(gas.post({ ...WISH, ...bad }).ok).toBe(false);
+    expect(gas.sheets.Loi_Chuc.rows).toHaveLength(2);
+  });
+});
+
 describe('Code.gs doPost — RSVP upsert by unique phone', () => {
   it('normalizes the phone and INSERTS a new row (spec scenario 1)', () => {
     const gas = createGasSandbox();

@@ -1,6 +1,6 @@
 # Wedding Webapp
 
-Local CMS (SQLite) → auto-built static site in `docs/` (`/` → `index.html`, `/thiep-moi/`, `/dang-ky/`;
+Local CMS (SQLite) → auto-built static site in `docs/` (`/` → `index.html`, `/thiep-moi/`, `/dang-ky/`, `/chuc-phuc/`;
 the old `invite.html` / `rsvp.html` only redirect, keeping `?khach=…`).
 Specs: `openspec/`, domain rules: `okf/`, plan: `PLAN.md`.
 
@@ -44,6 +44,14 @@ Every page has a VI / EN switcher. Vietnamese is the default; the choice is kept
 
 The RSVP form only uses the public upsert action. Roster sync / write-back require the admin token,
 so guest phone numbers and emails are never exposed through the public URL.
+
+## Wishes (`/chuc-phuc/`)
+
+Wishes are posted to the Apps Script Web App (`rsvpWebhookUrl`) and land in the `Loi_Chuc` tab, created on the
+first wish. To keep them in the same spreadsheet as the Google Form answers, paste `src/gas/Code.gs` into
+**that** spreadsheet's Apps Script, deploy it as a Web app (step 3 below), put the `/exec` URL in the CMS and
+rebuild. A script deployed earlier needs **Deploy → Manage deployments → New version**. RSVPs keep going to the
+Google Form as long as its Form ID is set.
 
 ## Environment variables (local CMS)
 
